@@ -11,6 +11,7 @@ export const site = {
   city: 'Bangalore',
   tagline: 'A multidisciplinary architecture and design practice in Bangalore — from schools, campuses and civic institutions to infrastructure, healthcare, sport, homes, resorts, interiors and product, since 1969.',
   description: 'Kumar & Swamy Architects is a multidisciplinary architecture practice in Bangalore, founded 1969 — from schools, campuses and institutions to infrastructure, healthcare, sports, residential, resorts, interiors and product design across India. 60+ institutions built in three generations.',
+  metaDescription: 'Kumar & Swamy Architects, Bangalore (est. 1969) — school, campus & institutional architects across India. 60+ institutions built across three generations.',
   email: 'kumarswamy49@gmail.com',
   // Web3Forms access key for the "Work with us" application form.
   // Generated free at https://web3forms.com by entering the email above;
@@ -120,7 +121,7 @@ export const categories = ['All', 'Education', 'Campus', 'Sport', 'Revitalisatio
 //   sections  [{ h: 'The brief', body: `paragraphs…` }, …] — headed sections under
 //             the overview. See the writing guide in the PR for the headings to use.
 export const projects = [
-  { slug: 'mallya-aditi-international-school', name: 'Mallya Aditi International School', location: 'Bangalore, Karnataka', year: 1991, category: 'Education', sketch: 'courtyard', featured: true,
+  { slug: 'mallya-aditi-international-school', name: 'Mallya Aditi International School', location: 'Bangalore, Karnataka', year: 1991, category: 'Education', sketch: 'courtyard', featured: true, team: ['harshashivakumar', 'sanchaliharsha'],
     brief: "Our first school: a campus of connected courtyards in place of corridors, with every classroom open to light and air.",
     overview: `Built on a five-acre site in Yelahanka, in north Bangalore, Mallya Aditi International School was our first school and our first venture into institutional architecture. We won the commission through a design competition in 1990, and the campus was conceived to hold 600 students across just over one lakh square feet of built space. It was among the first international schools in Bangalore, at a time when the city had few precedents for what such a school should look or feel like. That absence of a template turned out to be a gift: it let us ask, from first principles, what a child's day at school should be like.
 
@@ -139,7 +140,7 @@ The challenge was to make a modern addition that still felt like Aditi. An upper
 Revisiting our first school after thirty years was a rare privilege. It confirmed that the core idea — a school built around open, connected courtyards rather than corridors — has aged well, and that a building designed around how children actually move, gather and learn can keep serving them for generations.`,
     stats: [{ label: 'Site area', value: '5 acres' }, { label: 'Built-up area', value: '1,00,000 sft' }, { label: 'Capacity', value: '600' }],
     drawingCaptions: ['Section through the original school, drawn by hand: rooms on two levels around the court, under the space frame', 'First-floor plan of the Junior Block extension, 2018: classrooms, library and counsellors’ rooms linked by galleries and a 1.5 m bridge'] },
-  { slug: 'canadian-international-school', name: 'Canadian International School', location: 'Bangalore, Karnataka', year: 2004, category: 'Education', sketch: 'linear', featured: true,
+  { slug: 'canadian-international-school', name: 'Canadian International School', location: 'Bangalore, Karnataka', year: 2004, category: 'Education', sketch: 'linear', featured: true, curriculum: 'IB World School & Canadian curriculum',
     brief: "A 14-acre residential IB campus in Yelahanka, roofed in a bespoke blue Mangalore tile made to match the school's logo.",
     overview: `Set on a 14-acre campus in Yelahanka, in north Bangalore, Canadian International School is a residential school offering the Canadian curriculum to around 600 students. The school was founded in 1996 and moved to this campus, which we designed, in 2006. It was one of the first residential schools we designed, and it asked a different question of us: how do you design a place where children not only learn, but live?
 
@@ -157,7 +158,7 @@ That idea — that a school's identity should be legible in its buildings, not o
 
 The project also gave us early experience of the particular demands of residential education: planning for pastoral care as well as teaching, for evenings and weekends as well as school hours, and for a community of students and staff who live together on one site. It is experience we have drawn on in many residential campuses since, from The Cathedral Vidya School in Lonavala to Amaatra Academy in Bangalore.`,
     stats: [{ label: 'Site area', value: '14 acres' }, { label: 'Built-up area', value: '2,50,000 sft' }, { label: 'Capacity', value: '600' }] },
-  { slug: "sri-kumarans-children's-home", name: 'Sri Kumarans Children’s Home', location: 'Bangalore, Karnataka', year: 2006, category: 'Education', sketch: 'linear',
+  { slug: "sri-kumarans-children's-home", name: 'Sri Kumarans Children’s Home', location: 'Bangalore, Karnataka', year: 2006, category: 'Education', sketch: 'linear', curriculum: 'CBSE & ICSE',
     brief: "A 35-acre campus for 7,000 students, broken into smaller clusters of buildings and courts so a school the size of a town still feels knowable.",
     overview: `Sri Kumarans Children's Home occupies a 35-acre campus in Malasandra, on the northern edge of Bangalore. With around 7,000 students and a built-up area of roughly five lakh square feet, it is one of the largest schools in the city and one of the largest educational projects we have undertaken. The campus belongs to the Sri Kumaran group of institutions, whose first school opened in 1959, and it is home to both the group's CBSE and ICSE schools. Designing at that scale brings its own problems, and its own opportunities.
 
@@ -175,7 +176,7 @@ Because the campus houses both a CBSE and an ICSE school, it was planned to meet
 
 Since it opened, Sri Kumarans has grown into one of Bangalore's most prominent schools. For us, it showed that the principles we had developed on much smaller campuses — courtyards, daylight, clear movement and spaces scaled to children — hold true at a very large scale, as long as the plan is broken down into places that individual children can know and call their own.`,
     stats: [{ label: 'Site area', value: '35 acres' }, { label: 'Built-up area', value: '5,00,000 sft' }, { label: 'Capacity', value: '7000' }] },
-  { slug: 'amaatra-academy', name: 'Amaatra Academy', location: 'Bangalore, Karnataka', year: 2008, category: 'Education', sketch: 'courtyard', featured: true,
+  { slug: 'amaatra-academy', name: 'Amaatra Academy', location: 'Bangalore, Karnataka', year: 2008, category: 'Education', sketch: 'courtyard', featured: true, client: 'PES Group of Institutions', curriculum: 'CBSE',
     brief: "A residential college-preparatory academy for 1,600 students, zoned so that serious study and the ease of home sit side by side.",
     overview: `Amaatra Academy is a college preparatory school with residential facilities, established by the PES group of institutions in Bangalore. It occupies a nine-acre campus planned for 1,600 students, with a total built-up area of around 3.5 lakh square feet. Our relationship with PES goes back many years — we also masterplanned their 50-acre campus in Shimoga — and Amaatra was a chance to bring that experience to a school in the city.
 
@@ -191,7 +192,7 @@ Planning so many functions on nine acres required careful zoning. Academic, resi
 
 Amaatra brought together many of the ideas we had developed in other schools — daylight, ventilation, careful zoning and an understanding of the needs of residential students — and combined them on a compact city site. The result is a campus that supports serious academic ambition while giving its students the space, comfort and community they need during some of the most important years of their education.`,
     stats: [{ label: 'Site area', value: '9 acres' }, { label: 'Built-up area', value: '3,50,000 sft' }, { label: 'Capacity', value: '1600' }] },
-  { slug: 'valiants-academy', name: 'Valiants Academy', location: 'Kengeri, Karnataka', year: 2019, category: 'Education', sketch: 'pitched',
+  { slug: 'valiants-academy', name: 'Valiants Academy', location: 'Kengeri, Karnataka', year: 2019, category: 'Education', sketch: 'pitched', curriculum: 'Montessori (to Grade 6) & CBSE (to Grade 12)',
     brief: "A Montessori-to-CBSE school shaped by incidental learning and multiple intelligences, its blocks framing a central, sheltered heart.",
     overview: `Valiants Academy, in Kengeri on the southern edge of Bangalore, is a school with a distinctive educational approach. It offers a dual curriculum: Montessori education for children up to the sixth grade, followed by the CBSE curriculum through to the twelfth. The campus spans five acres, with a built-up area of around 70,000 square feet, and accommodates 600 students. From the outset it was clear that a school built on this philosophy could not simply follow the template of a conventional campus.
 
@@ -209,7 +210,7 @@ The school was built to the Central Board of Secondary Education's affiliation n
 
 At Valiants, the building itself becomes part of the curriculum. Children are not only taught inside it; they learn from it — from the way its spaces are arranged, the way light moves through it, and the way it invites them to explore. It is one of the clearest expressions in our work of a belief that runs through all our educational projects: that architecture can be an active partner in how children learn.`,
     stats: [{ label: 'Site area', value: '5 acres' }, { label: 'Built-up area', value: '70,000 sft' }, { label: 'Capacity', value: '600' }] },
-  { slug: 'the-cathedral-vidya-school', name: 'The Cathedral Vidya School', location: 'Lonavala, Maharashtra', year: 2010, category: 'Education', sketch: 'pitched',
+  { slug: 'the-cathedral-vidya-school', name: 'The Cathedral Vidya School', location: 'Lonavala, Maharashtra', year: 2010, category: 'Education', sketch: 'pitched', curriculum: 'IB Diploma Programme',
     brief: "A hillside IB school in the Western Ghats, its pitched roofs and buildings following the contours of the land.",
     overview: `Set in the hills of Lonavala, between Mumbai and Pune, The Cathedral Vidya School was a residential school on a 14-acre campus. It was set up as an affiliate of the Cathedral and John Connon School in Mumbai, one of the city's oldest schools, to bring that tradition to a new setting outside the city. We designed the campus for 1,200 students, with a built-up area of around three lakh square feet, purpose-built for the International Baccalaureate curriculum.
 
@@ -225,7 +226,7 @@ As a residential campus, the school also had to give its students comfortable pl
 
 With a generous allocation of space for every student, the campus gave each child access to everything a complete education requires, while keeping the calm, unhurried quality that a hill setting allows. The school closed in 2022, but the campus remains one of our clearest examples of how a demanding international curriculum and a demanding natural setting can come together in architecture that is rigorous in its programme, comfortable in its climate and deeply connected to its landscape.`,
     stats: [{ label: 'Site area', value: '14 acres' }, { label: 'Built-up area', value: '3,00,000 sft' }, { label: 'Capacity', value: '1200' }] },
-  { slug: 'pes-group-of-institutions', name: 'PES Group of Institutions', location: 'Shimoga, Karnataka', year: 2006, category: 'Campus', school: true, sketch: 'siteplan',
+  { slug: 'pes-group-of-institutions', name: 'PES Group of Institutions', location: 'Shimoga, Karnataka', year: 2006, category: 'Campus', school: true, sketch: 'siteplan', client: 'PES Group of Institutions', curriculum: 'CBSE (K–12) & AICTE / VTU (Engineering)',
     brief: "A 50-acre masterplan bringing an engineering college, a K-12 school, hostels and sport together, planned in phases so it could grow as one place.",
     overview: `The PES campus in Shimoga is a 50-acre masterplan that brings several institutions together on one site: an engineering college, a K-12 school, extensive sports facilities, two residential blocks, an auditorium, and private spaces for the client's own meetings. With a built-up area of around six lakh square feet, the campus serves some 4,500 people. It is one of the most ambitious masterplans we have undertaken, and the start of a long relationship with the PES group that later led to Amaatra Academy in Bangalore.
 
@@ -241,7 +242,7 @@ The two residential facilities give students and faculty a comfortable home on c
 
 Together, these elements make PES a complete educational environment, where students can move from early schooling through to higher education on one campus, supported by sport, culture and residential life. For us, the project showed the value of thinking at the scale of the masterplan: getting the big structure right first, so that each building, and each phase of growth, contributes to a campus that feels like a single, considered place.`,
     stats: [{ label: 'Site area', value: '50 acres' }, { label: 'Built-up area', value: '6,00,000 sft' }, { label: 'Capacity', value: '4500' }] },
-  { slug: 'tejas-international-school', name: 'Tejas International School', location: 'Bagalkote, Karnataka', year: 2015, category: 'Education', sketch: 'linear',
+  { slug: 'tejas-international-school', name: 'Tejas International School', location: 'Bagalkote, Karnataka', year: 2015, category: 'Education', sketch: 'linear', curriculum: 'CBSE',
     brief: "A school in one of Karnataka's hottest regions that stays up to 4°C cooler inside with no air conditioning, through deep shade, shaded courtyards and local stone.",
     overview: `Tejas International School is in Bagalkot, in north Karnataka, and is owned and managed by Mr. Murugesh Nirani. Its 14-acre campus holds around two lakh square feet of built space for 700 students. The school opened in 2017 as Tejas International Residential School, a CBSE school for both day scholars and boarders. Of all our schools, it is perhaps the one most shaped by its climate.
 
@@ -260,7 +261,7 @@ Tejas also had to work as a school in every other sense — classrooms, laborato
 For us, Tejas is a clear demonstration of a principle we hold across all our work: thoughtful, context-specific design can solve problems that are usually handed over to technology. In one of Karnataka's most demanding climates, careful architecture has created a learning environment that is comfortable, sustainable and resilient.`,
     stats: [{ label: 'Site area', value: '14 acres' }, { label: 'Built-up area', value: '2,00,000 sft' }, { label: 'Capacity', value: '700' }],
     drawingCaptions: ['Section through the multi-purpose hall and the half-Olympic swimming pool'] },
-  { slug: 'united-world-academy', name: 'United World Academy', location: 'Bangalore, Karnataka', year: 2018, category: 'Campus', school: true, sketch: 'tower',
+  { slug: 'united-world-academy', name: 'United World Academy', location: 'Bangalore, Karnataka', year: 2018, category: 'Campus', school: true, sketch: 'tower', curriculum: 'IB Diploma Programme & Cambridge IGCSE',
     brief: "An IB school in Sarjapur with a classical GFRC facade crowned by glass domes, and calm, contemporary spaces inside.",
     overview: `United World Academy sits on a ten-acre campus in Sarjapur, in south-east Bangalore. With a built-up area of 1,60,000 square feet, it is planned for 1,500 students and was designed specifically around the pedagogy of the International Baccalaureate. It is also one of our most striking buildings, defined by a deliberate contrast between a classical exterior and a contemporary interior.
 
@@ -276,7 +277,7 @@ Making that contrast work required careful coordination. The rhythm of the exter
 
 Beyond the main building, the ten-acre campus provides room for sport, play and outdoor activity, giving the school's 1,500 students space to move, gather and grow. United World Academy is an unusual project in our portfolio, and a demonstration that a school can draw on very different architectural languages and still form a coherent, purposeful whole — one grounded in how its students learn.`,
     stats: [{ label: 'Site area', value: '10 acres' }, { label: 'Built-up area', value: '1,60,000 sft' }, { label: 'Capacity', value: '1500' }] },
-  { slug: 'wisdom-tree-global-school', name: 'Wisdom Tree Global School', location: 'Bhubaneswar, Odisha', year: 2019, category: 'Education', sketch: 'pitched',
+  { slug: 'wisdom-tree-global-school', name: 'Wisdom Tree Global School', location: 'Bhubaneswar, Odisha', year: 2019, category: 'Education', sketch: 'pitched', curriculum: 'CBSE',
     brief: "A 12-acre CBSE campus in Bhubaneswar where we designed the architecture, interiors and landscape as one, with incidental learning built in.",
     overview: `The DN Wisdom Tree Global School is set on a 12-acre campus at Sundarpur, on the quiet outskirts of Bhubaneswar in Odisha, and was inaugurated in 2022. It provides a learning environment for 1,600 students within a built-up area of around 1,60,000 square feet. It was also one of the most complete commissions we have taken on: beyond the architecture, we were responsible for the interior design and the landscape architecture of the whole campus.
 
@@ -330,7 +331,7 @@ Kanteerva was drawn entirely by hand. When we marked fifty years of Kumar & Swam
 
 Since its completion, Kanteerva has hosted many of Karnataka's most significant athletics meets and sporting events, and it has become a cornerstone of the state's sporting infrastructure. Generations of athletes have trained and competed there, and countless spectators have watched from its stands. For us it remains a source of great pride: a building that has served its city for decades, and that still stands as a symbol of sporting excellence in the region.`,
     stats: [{ label: 'Site area', value: '7-8 acres' }, { label: 'Built-up area', value: '1,00,000 sft' }, { label: 'Capacity', value: '25,000' }] },
-  { slug: 'anthem-biosciences-campus', name: 'Anthem Biosciences Campus', location: 'Bangalore, Karnataka', year: 2001, category: 'Campus', sketch: 'tower',
+  { slug: 'anthem-biosciences-campus', name: 'Anthem Biosciences Campus', location: 'Bangalore, Karnataka', year: 2001, category: 'Campus', sketch: 'tower', client: 'Anthem Biosciences',
     brief: "A biosciences factory and office campus set in a landscaped masterplan, with daylight and green views wherever the work allows.",
     overview: `This five-acre campus in Bangalore houses the factory and offices of Anthem Biosciences, a contract research, development and manufacturing organisation that serves pharmaceutical and biotech companies. With a built-up area of around 60,000 square feet and space for some 300 people, it took a question we had long asked in schools into a new setting: how does the place where people spend their days affect how they feel, and how well they work?
 
@@ -348,7 +349,7 @@ Much of our practice is devoted to schools, where we design spaces that inspire 
 
 The Anthem campus demonstrates that an industrial facility does not need to look or feel industrial. With a thoughtful masterplan, a generous landscape and close attention to the experience of the people inside, a factory and office complex can become a genuinely good place to work — one that serves both the operational needs of the business and the wellbeing of the people who keep it running.`,
     stats: [{ label: 'Site area', value: '5 acres' }, { label: 'Built-up area', value: '60,000 sft' }, { label: 'Capacity', value: '300' }] },
-  { slug: 'sjr-public-schools', name: 'SJR Public Schools', location: 'Bangalore, Karnataka', year: 2006, yearLabel: '2006–2010', category: 'Education', sketch: 'linear',
+  { slug: 'sjr-public-schools', name: 'SJR Public Schools', location: 'Bangalore, Karnataka', year: 2006, yearLabel: '2006–2010', category: 'Education', sketch: 'linear', curriculum: 'CBSE & ICSE',
     brief: "Three compact city schools for over 4,000 students: multi-storey, daylit and robust enough for decades of heavy use.",
     overview: `This project brings together three SJR schools we designed across Bangalore. Each sits on a different site in a different part of the city, with its own scale and character, but they share a common purpose: to provide high-quality school buildings for large numbers of students on compact urban sites.
 
@@ -366,7 +367,7 @@ Each school was also built to the norms of its board: the Kengeri school to thos
 
 Schools like these play a vital role in a growing city. They serve large and diverse communities of families, and they shape the daily experience of thousands of children. For us, designing them matters as much as designing any landmark. The SJR schools show that good architecture does not depend on a generous site or a lavish budget. With careful planning and clear priorities, even a dense urban school can give its students daylight, fresh air, room to play and a building they can be proud of.`,
     stats: [{ label: 'Site area', value: 'Various' }, { label: 'Built-up area', value: 'Various' }, { label: 'Capacity', value: 'Various' }] },
-  { slug: 'national-public-school-', name: 'National Public School, Jalahalli', location: 'Bangalore, Karnataka', year: 2020, category: 'Education', sketch: 'courtyard',
+  { slug: 'national-public-school-', name: 'National Public School, Jalahalli', location: 'Bangalore, Karnataka', year: 2020, category: 'Education', sketch: 'courtyard', curriculum: 'CBSE',
     brief: "An understated CBSE school on a two-acre city site, organised vertically around clear circulation and daylit classrooms.",
     overview: `National Public School in Jalahalli, in north-west Bangalore, is a compact city school designed for 1,200 students. Its two-acre site holds a built-up area of around two lakh square feet — a far higher density than most of our campuses, and one that shaped every decision in the design.
 
@@ -465,28 +466,28 @@ export const schoolTypes = [
     h1: 'Residential & boarding', h1em: 'school architects.',
     title: 'Residential & Boarding School Architects in India',
     nav: 'Residential & boarding schools',
-    description: 'Architects for residential and boarding schools: academic blocks, hostels, staff housing and sport on one campus. Boarding schools in Karnataka, Tamil Nadu, Andhra Pradesh and Maharashtra by Kumar & Swamy Architects, Bangalore.',
+    description: 'Architects for residential and boarding schools in India: classrooms, hostels, staff housing and sport across Karnataka, Tamil Nadu, AP and Maharashtra.',
     intro: 'A boarding school is a small town: classrooms, hostels, dining, staff housing, sport and a day that runs from morning study to lights out. We have designed residential schools for more than twenty years, for schools teaching the IB, the Canadian curriculum and others, on campuses of up to 50 acres.',
     rows: ['The Canadian International School', 'Amaatra Academy', 'The Cathedral Vidya School', 'Tejas International Residential School', 'Kumudvati Residential School', 'PES Engineering College & Residential School', 'Chittoor Residential School, PES Institutions', 'ARRS Residential School', 'Good Shepherd International School — Interiors, Artwork & Signage'] },
   { slug: 'international-school-architects',
     h1: 'International & IB', h1em: 'school architects.',
     title: 'International & IB School Architects in Bangalore',
     nav: 'International & IB schools',
-    description: 'Architects for international and IB schools in Bangalore and across India, from Mallya Aditi International School (one of Bangalore’s first) to United World Academy and Vidya Cathedral School.',
+    description: 'International and IB school architects in Bangalore and India — Mallya Aditi, Canadian International School, United World Academy and The Cathedral Vidya School.',
     intro: 'Our first school, Mallya Aditi International School, was one of Bangalore’s first international schools. Since then we have designed international schools teaching the IB, the Canadian curriculum and other international programmes, planned around how each one teaches.',
     rows: ['The Mallya Aditi School', 'The Canadian International School', 'United World Academy', 'The Cathedral Vidya School', 'Good Shepherd International School — Interiors, Artwork & Signage'] },
   { slug: 'school-campus-master-planning',
     h1: 'School campus', h1em: 'master planning.',
     title: 'School Campus Master Planning — Architects in Bangalore',
     nav: 'Campus master planning',
-    description: 'School and education campus master planning by Kumar & Swamy Architects: campuses of 10 to 200 acres, planned in phases, with schools, colleges, hostels and sport.',
+    description: 'School and campus master planning by Kumar & Swamy Architects, Bangalore: phased 10 to 180 acre campuses with schools, colleges, hostels and sport.',
     intro: 'Large school campuses are built over years, not at once. We plan the whole site first, then each phase so it works on its own while the campus grows: academic blocks, hostels, sport, landscape and the roads between them.',
     minAcres: 10, rows: ['Sahyadri Engineering College'] },
   { slug: 'school-extension-renovation-architects',
     h1: 'School extensions', h1em: '& renovation.',
     title: 'School Extension & Renovation Architects in Bangalore',
     nav: 'Extensions & renovation',
-    description: 'Architects for school extensions, new academic blocks and renovation in Bangalore and beyond: new blocks, upgrades and campus-wide redesigns for schools that are already running.',
+    description: 'School extension and renovation architects in Bangalore: new blocks, phased upgrades and revitalisation for Mallya Aditi, NPS and Good Shepherd Ooty.',
     intro: 'Most schools grow on a site that is already in use. Our extension and renovation work includes a new extension at Mallya Aditi thirty years after the original, extensions and a new block at NPS Banashankari, and a two-year redesign of Good Shepherd International School in Ooty.',
     posts: ['reinterpreting-our-very-first-school', 'the-case-for-adaptive-reuse-in-india'],
     rows: ['The Mallya Aditi School', 'NPS Banashankari — Extensions & New Block', 'Good Shepherd International School — Interiors, Artwork & Signage'] },
@@ -672,54 +673,67 @@ export const roles = [
 // Article bodies are read from content/blog/<file> at build time.
 export const posts = [
   { slug: 'the-case-for-adaptive-reuse-in-india', file: 'the-case-for-adaptive-reuse-in-india.md',
+    section: 'Sustainability & Reuse', tags: ['adaptive reuse', 'school renovation', 'sustainability', 'campus design'],
     title: 'The Case for Adaptive Reuse in India',
     author: 'Paromita Harsha', date: 'Nov 1, 2026', readTime: '5 min read', sketch: 'linear',
     excerpt: 'Most of the buildings India will have in 2070 do not exist yet. Why the greenest square metre is usually the one already standing, and how we approach reuse on schools and campuses.' },
   { slug: 'learning-architecture', file: 'learning-architecture.md',
+    section: 'Architectural Education', tags: ['architectural education', 'studio practice', 'human-centred design'],
     title: 'Learning Architecture',
     author: 'C. S. Harsha', date: 'Sep 30, 2026', readTime: '4 min read', sketch: 'courtyard', heroFull: true, heroPos: '85% 78%',
     excerpt: 'Should architecture schools start with engineering drawing, or with people? A case for spending the first years on the human mind and its relationship with space.' },
   { slug: 'london-is-a-collision', file: 'london-is-a-collision.md',
+    section: 'Cities & Craft', tags: ['urban architecture', 'facades', 'interiors', 'detailing'],
     title: 'London Is a Collision',
     author: 'Suchitra Harsha', date: 'Sep 8, 2026', readTime: '10 min read', sketch: 'tower',
     excerpt: 'Three weeks in a city I had written off. Windows, facades and interiors, and why the master plan is a myth: a city lives and dies in its joints and details.' },
   { slug: 'designing-for-a-billion-5-ways-india-s-new-building-code-is-reimagining-the-modern-city', file: 'designing-for-a-billion.md',
+    section: 'Policy & Cities', tags: ['National Building Code', 'urban architecture', 'sustainability', 'inclusive design'],
     title: 'Designing for a Billion: 5 Ways India’s New Building Code is Reimagining the Modern City',
     author: 'Paromita Harsha', date: 'Apr 16, 2026', readTime: '4 min read', sketch: 'siteplan',
     excerpt: 'India’s urban population is projected to reach 820 million by 2051. How the National Building Code 2016 is rethinking our cities at scale.' },
   { slug: 'architecture-that-teaches-the-reality-of-designing-modern-educational-spaces', file: 'architecture-that-teaches.md',
+    section: 'School Design', tags: ['school design', 'learning environments', 'flexible classrooms', 'daylight'],
     title: 'Architecture That Teaches: The Reality of Designing Modern Educational Spaces',
     author: 'Sanchali Harsha', date: 'Apr 8, 2026', readTime: '2 min read', sketch: 'courtyard',
     excerpt: 'Physical space is a silent partner in every classroom. Notes on the real-world challenges and rewards of designing modern educational spaces.' },
   { slug: 'inclusivity-in-architecture-design-without-bias', file: 'inclusivity-in-architecture.md',
+    section: 'Design Philosophy', tags: ['inclusive design', 'human-centred design', 'learning environments', 'interiors'],
     title: 'Inclusivity in Architecture — Design Without Bias',
     author: 'Varun Govind', date: 'Aug 7, 2025', readTime: '4 min read', sketch: 'pitched',
     excerpt: 'Building spaces that work in a fragmented world — a practical philosophy for bias-free, inclusive design.' },
   { slug: '18th-june-2025-an-architect-s-journal-entry', file: '18th-june-2025-an-architect-s-journal-entry.md',
+    section: 'Studio Practice', tags: ['studio practice', 'hand drafting', 'architectural education'],
     title: '18th June, 2025: An Architect’s Journal Entry',
     author: 'Prathik R. Jagtap', date: 'Jun 18, 2025', readTime: '5 min read', sketch: 'pitched',
     excerpt: 'A monsoon-morning time-slip to 1995 — drafting tables, ammonia prints and scale models, and a reflection on what architecture felt like before the screens.' },
   { slug: 'designing-flexible-and-adaptable-learning-spaces', file: 'designing-flexible-and-adaptable-learning-spaces.md',
+    section: 'School Design', tags: ['school design', 'flexible classrooms', 'learning environments', 'interiors'],
     title: 'Designing Flexible and Adaptable Learning Spaces',
     author: 'Sanchali Harsha', date: 'May 22, 2025', readTime: '3 min read', sketch: 'linear',
     excerpt: 'Movable furniture, zoned spaces and technology hubs — how reconfigurable learning environments support diverse teaching methods and active learning.' },
   { slug: 'the-impact-of-colour-on-learning-a-guide-to-selecting-colours-for-school-interiors', file: 'the-impact-of-colour-on-learning-a-guide-to-selecting-colours-for-school-interiors.md',
+    section: 'School Interiors', tags: ['school design', 'interiors', 'learning environments', 'colour in schools'],
     title: 'The Impact of Colour on Learning: A Guide to Selecting Colours for School Interiors',
     author: 'Sanchali Harsha', date: 'Jan 28, 2025', readTime: '4 min read', sketch: 'courtyard',
     excerpt: 'Warm, cool and neutral palettes, colour-coding and wayfinding — a practical guide to using colour to support focus, identity and learning in schools.' },
   { slug: 'vivitsa-world-school-the-architecture', file: 'vivitsa-world-school-the-architecture.md',
+    section: 'School Design', tags: ['school design', 'courtyards', 'learning environments', 'sustainability'],
     title: 'Vivitsa World School: The Architecture',
     author: 'Sanchali Harsha', date: 'Dec 6, 2024', readTime: '2 min read', sketch: 'courtyard',
     excerpt: 'A child-centric, courtyard-based campus where every brick serves a pedagogical purpose — learning, play and nature woven into a sustainable design.' },
   { slug: 'the-importance-of-natural-light-in-school-design', file: 'the-importance-of-natural-light-in-school-design.md', projects: ['tejas-international-school'],
+    section: 'School Design', tags: ['school design', 'daylight', 'passive cooling', 'sustainability'],
     title: 'The Importance of Natural Light in School Design',
     author: 'Paromita Harsha', date: 'Nov 21, 2024', readTime: '4 min read', sketch: 'pitched',
     excerpt: 'Why daylight matters in Indian schools — its measurable effect on performance, health and mood, and the strategies we use to bring it deep into buildings.' },
   { slug: '50-years-of-kumar-swamy', file: '50-years-of-kumar-swamy.md', projects: ['mallya-aditi-international-school', 'kanteerva-outdoor-stadium'],
+    section: 'Studio Practice', tags: ['studio practice', 'hand drafting', 'Bangalore architecture'],
     title: '50 Years of Kumar & Swamy',
     author: 'Paromita Harsha', date: 'Oct 11, 2022', readTime: '1 min read', sketch: 'tower',
     excerpt: 'We marked our 50th anniversary with an Open Day — old hand-drafted drawings, CR Shivakumar’s legacy, and friends from across Bangalore.' },
   { slug: 'reinterpreting-our-very-first-school', file: 'reinterpreting-our-very-first-school.md', projects: ['mallya-aditi-international-school'],
+    section: 'School Design', tags: ['school renovation', 'adaptive reuse', 'school design', 'daylight'],
     title: 'Reinterpreting Our Very First School',
     author: 'Paromita Harsha', date: 'Feb 11, 2021', readTime: '1 min read', sketch: 'courtyard',
     excerpt: 'Thirty years on, we extended Mallya Aditi — our very first school — with a lightweight steel structure that reinterprets the original in a modern context.' }

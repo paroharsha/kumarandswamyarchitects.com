@@ -31,3 +31,4 @@ Open roles and the application form are at https://kumarandswamyarchitects.com/a
 
 - Full site map for agents: https://kumarandswamyarchitects.com/llms.txt
 - XML sitemap: https://kumarandswamyarchitects.com/sitemap.xml
+- Journal RSS feed: https://kumarandswamyarchitects.com/feed.xml

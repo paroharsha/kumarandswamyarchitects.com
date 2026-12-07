@@ -19,6 +19,20 @@ const JS_V = assetVer('assets/js/site.js');
 const ROOT = path.resolve(__dirname, '..');
 const w = (rel, html) => { const p = path.join(ROOT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, html); };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const xmlEsc = (s) => esc(s).replace(/'/g, '&apos;');
+const stripTags = (s) => String(s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const clipDesc = (s, max = 156) => {
+  const clean = String(s).replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const sp = cut.lastIndexOf(' ');
+  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[.,;:—–-]+$/, '') + '…';
+};
+const isoDate = (s) => {
+  const d = new Date(s + ' UTC');
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+};
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // Cache-busting stamp keyed to a file's last-modified time. Replacing an image
@@ -26,14 +40,69 @@ const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-
 // serving a stale cached copy. Unchanged files keep the same URL.
 const imgVer = (rel) => { try { return '?v=' + Math.floor(fs.statSync(path.join(ROOT, rel)).mtimeMs / 1000); } catch { return ''; } };
 
+// Zero-dependency image pixel-dimension reader (PNG, JPEG, WebP) so every <img>
+// and og:image emits accurate width/height attributes to prevent CLS.
+const _dimCache = new Map();
+function imgDims(relPath) {
+  if (!relPath) return null;
+  if (_dimCache.has(relPath)) return _dimCache.get(relPath);
+  let res = null;
+  try {
+    const buf = fs.readFileSync(path.join(ROOT, relPath));
+    // PNG: 8-byte signature + IHDR width/height at offsets 16..24
+    if (buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) {
+      res = { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+    }
+    // JPEG: scan SOF markers (0xC0..0xC3, 0xC5..0xC7, 0xC9..0xCB, 0xCD..0xCF)
+    else if (buf.length >= 4 && buf[0] === 0xFF && buf[1] === 0xD8) {
+      let i = 2;
+      while (i + 9 < buf.length) {
+        if (buf[i] !== 0xFF) { i++; continue; }
+        while (i < buf.length && buf[i] === 0xFF) i++;
+        const marker = buf[i++];
+        if (marker === 0xD9 || marker === 0xDA) break;
+        const len = buf.readUInt16BE(i);
+        if ((marker >= 0xC0 && marker <= 0xC3) || (marker >= 0xC5 && marker <= 0xC7) || (marker >= 0xC9 && marker <= 0xCB) || (marker >= 0xCD && marker <= 0xCF)) {
+          res = { height: buf.readUInt16BE(i + 3), width: buf.readUInt16BE(i + 5) };
+          break;
+        }
+        i += len;
+      }
+    }
+    // WebP (RIFF....WEBP)
+    else if (buf.length >= 30 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+      const chunk = buf.toString('ascii', 12, 16);
+      if (chunk === 'VP8X') res = { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
+      else if (chunk === 'VP8 ') res = { width: buf.readUInt16LE(26) & 0x3FFF, height: buf.readUInt16LE(28) & 0x3FFF };
+      else if (chunk === 'VP8L') {
+        const b = buf.readUInt32LE(21);
+        res = { width: (b & 0x3FFF) + 1, height: ((b >> 14) & 0x3FFF) + 1 };
+      }
+    }
+    // AVIF (ISOBMFF ftyp + ispe box)
+    else if (buf.length >= 24 && buf.toString('ascii', 4, 8) === 'ftyp') {
+      const idx = buf.indexOf('ispe', 0, 'latin1');
+      if (idx > 0 && idx + 16 <= buf.length) {
+        res = { width: buf.readUInt32BE(idx + 8), height: buf.readUInt32BE(idx + 12) };
+      }
+    }
+  } catch {}
+  _dimCache.set(relPath, res);
+  return res;
+}
+const dimAttrs = (src) => {
+  const d = imgDims(src);
+  return d ? ` width="${d.width}" height="${d.height}"` : '';
+};
+
 // Render a real photo when present, else fall back to the on-brand SVG sketch.
-function media(src, { ratio = '4/3', alt = '', label = '', depth = 0, eager = false, fallback = 'linear' } = {}) {
+function media(src, { ratio = '4/3', alt = '', label = '', depth = 0, eager = false, priority = false, fallback = 'linear' } = {}) {
   const lab = label
     ? `<div style="position:absolute;top:14px;left:16px;font-family:var(--font-mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#F4EFE6;text-shadow:0 1px 6px rgba(0,0,0,0.6);z-index:2">${esc(label)}</div>`
     : '';
   if (src && exists(src)) {
     return `<div class="ks-sketch" style="aspect-ratio:${ratio};position:relative;background:#EFE8DB;overflow:hidden">`
-      + `<img src="${rel(depth, src)}${imgVer(src)}" alt="${esc(alt)}"${eager ? '' : ' loading="lazy"'} decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">`
+      + `<img src="${rel(depth, src)}${imgVer(src)}" alt="${esc(alt)}"${dimAttrs(src)}${eager ? '' : ' loading="lazy"'}${priority ? ' fetchpriority="high"' : ''} decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">`
       + lab + `</div>`;
   }
   return sketch(fallback, { ratio, label });
@@ -71,7 +140,8 @@ function md(src, { depth = 0 } = {}) {
   const lines = src.split('\n');
   let out = '', listType = null, para = [];
   const inline = (t) => esc(t)
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')  // external links only
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\(\/([a-z0-9/_.'#-]+)\)/gi, (_, lbl, target) => `<a href="${rel(depth, target)}">${lbl}</a>`)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*(?!\s)([^*]+?)\*/g, '$1<em>$2</em>');
   const flushP = () => { if (para.length) { out += `<p>${inline(para.join(' '))}</p>\n`; para = []; } };
@@ -83,7 +153,7 @@ function md(src, { depth = 0 } = {}) {
     const ordered = line.match(/^\d+\.\s+(.*)$/);
     // Figure: ![alt](assets/… "caption") — site-relative src, resolved against the page depth.
     const fig = line.match(/^!\[(.*?)\]\(([^)\s]+)(?:\s+"(.*?)")?\)$/);
-    if (fig) { flushP(); flushL(); out += `<figure class="jz-fig"><img src="${rel(depth, fig[2])}${imgVer(fig[2])}" alt="${esc(fig[1])}" loading="lazy" decoding="async">${fig[3] ? `<figcaption>${inline(fig[3])}</figcaption>` : ''}</figure>\n`; }
+    if (fig) { flushP(); flushL(); out += `<figure class="jz-fig"><img src="${rel(depth, fig[2])}${imgVer(fig[2])}" alt="${esc(fig[1])}"${dimAttrs(fig[2])} loading="lazy" decoding="async">${fig[3] ? `<figcaption>${inline(fig[3])}</figcaption>` : ''}</figure>\n`; }
     else if (line.startsWith('### ')) { flushP(); flushL(); out += `<h3>${inline(line.slice(4))}</h3>\n`; }
     else if (line.startsWith('## ')) { flushP(); flushL(); out += `<h2>${inline(line.slice(3))}</h2>\n`; }
     else if (line.startsWith('> ')) { flushP(); flushL(); out += `<blockquote>${inline(line.slice(2))}</blockquote>\n`; }
@@ -180,8 +250,10 @@ const proServiceLd = {
   '@type': ['ProfessionalService', 'Organization'], '@id': PRO_ID,
   name: site.name, alternateName: site.shortName, url: site.domain + '/',
   description: site.description, foundingDate: '1969', slogan: 'Listen first, draw second.',
+  foundingLocation: { '@type': 'Place', name: 'Bengaluru, Karnataka, India' },
   email: site.email, telephone: '+91-63624-28416',
   contactPoint: [{ '@type': 'ContactPoint', contactType: 'enquiries', email: site.email, telephone: '+91-63624-28416', areaServed: 'IN', availableLanguage: 'English', hoursAvailable: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '10:00', closes: '19:00' } }],
+  logo: { '@type': 'ImageObject', url: site.domain + '/assets/img/logo-mark.png', width: 256, height: 256 },
   image: site.domain + '/assets/img/projects/amaatra-academy.jpg',
   founder: { '@type': 'Person', name: 'C R Shivakumar' },
   employee: team.map(personRef),
@@ -196,13 +268,21 @@ const proServiceLd = {
 };
 const websiteLd = { '@type': 'WebSite', '@id': site.domain + '/#website', url: site.domain + '/', name: site.name, publisher: { '@id': PRO_ID }, inLanguage: 'en' };
 
-function layout({ title, description, pathRel, depth = 0, bodyClass = '', main, extraLd = null, ogType = 'website', image = 'assets/img/projects/amaatra-academy.jpg', breadcrumbs = null, bare = false, headExtra = '', robots = 'index, follow, max-image-preview:large', base = '', cta = 'default' }) {
+function layout({ title, description, pathRel, depth = 0, bodyClass = '', main, extraLd = null, ogType = 'website', image = 'assets/img/projects/amaatra-academy.jpg', imageAlt = '', ogExtra = '', breadcrumbs = null, bare = false, headExtra = '', robots = 'index, follow, max-image-preview:large', base = '', cta = 'default' }) {
   if (bare && cta !== false) main = withSiteFoot(main, depth, cta);
   const canonical = site.domain + '/' + pathRel;
   const imgAbs = /^https?:/.test(image) ? image : site.domain + '/' + image;
+  const ogDims = /^https?:/.test(image) ? null : imgDims(image);
+  const ogAlt = imageAlt || title;
   const graph = [proServiceLd, websiteLd];
   if (breadcrumbs) graph.push({ '@type': 'BreadcrumbList', itemListElement: breadcrumbs.map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, item: site.domain + '/' + b.path })) });
-  if (extraLd) { const e = { ...extraLd }; delete e._cur; graph.push(e); }
+  const extraList = Array.isArray(extraLd) ? extraLd : (extraLd ? [extraLd] : []);
+  let curOverride = null;
+  for (const item of extraList) {
+    if (!item) continue;
+    if (item._cur && !curOverride) curOverride = item._cur;
+    const e = { ...item }; delete e._cur; graph.push(e);
+  }
   const ld = { '@context': 'https://schema.org', '@graph': graph };
   return `<!doctype html>
 <html lang="en">
@@ -220,17 +300,20 @@ function layout({ title, description, pathRel, depth = 0, bodyClass = '', main, 
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${imgAbs}">
-<meta property="og:locale" content="en_IN">
+<meta property="og:image" content="${imgAbs}">${ogDims ? `\n<meta property="og:image:width" content="${ogDims.width}">\n<meta property="og:image:height" content="${ogDims.height}">` : ''}
+<meta property="og:image:alt" content="${esc(ogAlt)}">
+<meta property="og:locale" content="en_IN">${ogExtra ? `\n${ogExtra}` : ''}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${imgAbs}">
+<meta name="twitter:image:alt" content="${esc(ogAlt)}">
 <meta name="theme-color" content="#F4EFE6">
 <link rel="icon" type="image/png" sizes="32x32" href="${rel(depth, 'assets/img/favicon-32x32.png')}">
 <link rel="icon" type="image/png" sizes="16x16" href="${rel(depth, 'assets/img/favicon-16x16.png')}">
 <link rel="apple-touch-icon" sizes="180x180" href="${rel(depth, 'assets/img/apple-touch-icon.png')}">
 <link rel="manifest" href="${rel(depth, 'site.webmanifest')}">
+<link rel="alternate" type="application/rss+xml" title="${esc(site.name)} Journal" href="${site.domain}/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;500;600;700;900&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
@@ -239,12 +322,12 @@ function layout({ title, description, pathRel, depth = 0, bodyClass = '', main, 
 </head>
 <body class="${bodyClass}">
 ${bare ? '' : `<a class="ks-skip" href="#main">Skip to content</a>
-${navHtml(bodyClass.includes('home') ? 'home' : (extraLd && extraLd._cur) || pageCurrent(pathRel), depth)}`}
+${navHtml(bodyClass.includes('home') ? 'home' : curOverride || pageCurrent(pathRel), depth)}`}
 <main id="main">
 ${main}
 </main>
 ${bare ? '' : footerHtml(depth)}
-<script src="${rel(depth, 'assets/js/site.js')}?v=${JS_V}"></script>
+<script src="${rel(depth, 'assets/js/site.js')}?v=${JS_V}" defer></script>
 </body>
 </html>`;
 }
@@ -311,7 +394,7 @@ function buildHome() {
   const journalLead = `
       <a class="jz-photoplate jz-photoplate--wide jz-jlead" href="post/${jLead.slug}">
         <span class="jz-jlead__tag">Latest ✦</span>
-        <div class="jz-jlead__img">${heroFill(jLead, { eager: true })}</div>
+        <div class="jz-jlead__img">${heroFill(jLead)}</div>
         <div class="jz-photoplate__top"><span></span><span>${dwg(0)} · ${rt(jLead)} read</span></div>
         <div class="jz-photoplate__bot">
           <div class="jz-photoplate__name">${esc(jLead.title)}</div>
@@ -320,7 +403,7 @@ function buildHome() {
       </a>`;
   const journalSide = posts.slice(1, 4).map((p, i) => `
       <a class="jz-jrow" href="post/${p.slug}">
-        <div class="jz-jrow__img">${heroFill(p, { eager: true })}</div>
+        <div class="jz-jrow__img">${heroFill(p)}</div>
         <div class="jz-jrow__txt">
           <div class="jz-jrow__meta"><span>${dwg(i + 1)}</span><span class="dim">${esc(p.date)}</span><span class="jz-rbadge">${rt(p)}</span></div>
           <h3>${esc(p.title)}</h3>
@@ -359,7 +442,7 @@ function buildHome() {
         <div class="jz-hero__head">
           <div>
             <div class="jz-eyebrow">Sheet 00 · General arrangement · Est. 1969</div>
-            <h1 class="jz-wordmark jz-wordmark--logo"><img src="assets/img/logo-full.png" alt="Kumar &amp; Swamy Architects · Est. 1969 · Bangalore" width="3000" height="2553"></h1>
+            <h1 class="jz-wordmark jz-wordmark--logo"><img src="assets/img/logo-full.png${imgVer('assets/img/logo-full.png')}" alt="Kumar &amp; Swamy Architects — School &amp; Institutional Architecture in Bangalore, Est. 1969"${dimAttrs('assets/img/logo-full.png')} fetchpriority="high" decoding="async"></h1>
           </div>
           <div class="jz-hero__note">
             <p class="jz-hero__lede">${esc(site.tagline)}</p>
@@ -384,7 +467,7 @@ function buildHome() {
           <a class="jz-morelink" data-board="open" href="projects/${feat.slug}">Open sheet →</a>
         </div>
         <a class="jz-photoplate jz-photoplate--wide" data-board="plate" href="projects/${feat.slug}">
-          ${projFill(feat, { eager: true })}
+          ${projFill(feat, { eager: true, priority: true })}
           <div class="jz-photoplate__top"><span data-board="cat">${esc(feat.category)} · ${esc(feat.location)}</span><span data-board="ref2">Ref. ${featNo}</span></div>
           <div class="jz-photoplate__bot">
             <div class="jz-photoplate__name" data-board="name">${esc(feat.name)}</div>
@@ -440,7 +523,13 @@ ${igSection}
       <div class="jz-marquee" aria-hidden="true"><div class="jz-marquee__row">${marquee}</div></div>
     </div>
   </div>`;
-  w('index.html', layout({ title: `School & Institutional Architecture in Bangalore | ${site.name}`, description: site.description, pathRel: '', bodyClass: 'jz', bare: true, main }));
+  w('index.html', layout({
+    title: `${site.name} — School & Campus Architects, Bangalore`,
+    description: site.metaDescription || clipDesc(site.description),
+    pathRel: '', bodyClass: 'jz', bare: true, main,
+    image: `assets/img/projects/${feat.slug}.jpg`,
+    imageAlt: `${feat.name} — ${feat.category.toLowerCase()} architecture in ${feat.location} by ${site.name}`
+  }));
 }
 
 // ---------- PROJECTS ----------
@@ -473,7 +562,24 @@ function buildProjects() {
       <div class="jz-works" style="margin-top:30px">${cards}</div>
     </div>
   </div>`;
-  w('projects.html', layout({ title: `School, Campus & Institutional Projects in Bangalore | ${site.shortName}`, description: 'Selected work by Kumar & Swamy Architects — 16 featured projects across Bangalore and India: schools, campuses and institutions, sports infrastructure, healthcare, residential, resorts and interiors, since 1969.', pathRel: 'projects', bodyClass: 'jz', bare: true, main, breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Projects', path: 'projects' }] }));
+  const ld = {
+    '@type': 'CollectionPage', '@id': `${site.domain}/projects`, url: `${site.domain}/projects`,
+    name: `Projects — ${site.name}`,
+    isPartOf: { '@id': site.domain + '/#website' }, about: { '@id': PRO_ID }, inLanguage: 'en',
+    mainEntity: {
+      '@type': 'ItemList', numberOfItems: projects.length,
+      itemListElement: projects.map((p, n) => ({
+        '@type': 'ListItem', position: n + 1,
+        url: `${site.domain}/projects/${p.slug}`, name: p.name
+      }))
+    }
+  };
+  w('projects.html', layout({
+    title: `School & Campus Projects in Bangalore | ${site.name}`,
+    description: `${projects.length} featured projects by Kumar & Swamy Architects across Bangalore and India: K–12 schools, residential campuses, stadiums, biosciences and interiors.`,
+    pathRel: 'projects', bodyClass: 'jz', bare: true, main, extraLd: ld,
+    breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Projects', path: 'projects' }]
+  }));
 }
 
 // ---------- INDEX OF WORKS (full chronological record) ----------
@@ -528,11 +634,30 @@ function buildProjectDetail(p, i) {
   const drawings = drawingImages(p.slug);
   const overview2 = 'Like all our work, the design begins with the institution — its philosophy, its climate and the way its people actually move through a day — rather than with a fixed style of our own.';
   const people = projectTeam(p);
-  const ld = { '@type': 'CreativeWork', name: p.name, dateCreated: String(p.year),
+  const pageUrl = `${site.domain}/projects/${p.slug}`;
+  const heroRel = `assets/img/projects/${p.slug}.jpg`;
+  const ldImages = [
+    ...(exists(heroRel) ? [`${site.domain}/${heroRel}`] : []),
+    ...gallery.map(src => `${site.domain}/${src}`),
+    ...drawings.map(src => `${site.domain}/${src}`)
+  ];
+  const kwList = [
+    `${p.category} architecture`,
+    p.location,
+    ...(p.curriculum ? [p.curriculum] : []),
+    site.name
+  ];
+  const ld = {
+    '@type': 'CreativeWork', '@id': `${pageUrl}#project`, url: pageUrl, mainEntityOfPage: pageUrl,
+    isPartOf: { '@id': site.domain + '/#website' }, inLanguage: 'en',
+    name: p.name, dateCreated: String(p.year),
     locationCreated: { '@type': 'Place', name: p.location },
     creator: people.length ? [{ '@id': PRO_ID }, ...people.map(personRef)] : { '@id': PRO_ID },
     description: p.brief,
-    about: `${p.category} architecture`, keywords: `${p.category} architecture, ${p.location}, Kumar & Swamy Architects` };
+    ...(ldImages.length ? { image: ldImages.length === 1 ? ldImages[0] : ldImages } : {}),
+    about: `${p.category} architecture`,
+    keywords: kwList.join(', ')
+  };
   if (p.client) ld.funder = { '@type': 'Organization', name: p.client };
   ld._cur = 'projects';
   const no = 'P-' + String(i + 1).padStart(2, '0');
@@ -543,11 +668,24 @@ function buildProjectDetail(p, i) {
   const sectionsHtml = (p.sections || []).map(s => `
           <h2 class="jz-eyebrow jz-split__h">${esc(s.h)}</h2>
           <div class="jz-body-copy">${paras(s.body)}</div>`).join('');
+  const idxRow = projectIndex.find(r => r.slug === p.slug);
+  const siteStat = (p.stats || []).find(s => s.label === 'Site area')?.value || '';
+  const siteAcres = parseFloat((siteStat.match(/[\d.]+/) || [])[0]) || 0;
+  const matchedSchoolTypes = isSchool(p)
+    ? schoolTypes.filter(t => (idxRow && t.rows.includes(idxRow.name)) || (t.minAcres && siteAcres >= t.minAcres))
+    : [];
+  const schoolClusterHtml = isSchool(p)
+    ? `<p class="jz-covers"><b>Related school work</b> — ${[
+        `<a href="../${SCHOOLS_PATH}">School architects in Bangalore</a>`,
+        ...matchedSchoolTypes.map(t => `<a href="../${t.slug}">${esc(t.nav)}</a>`),
+        `<a href="../${PLACES_PATH}">Karnataka &amp; India</a>`
+      ].join(' · ')}</p>`
+    : '';
   const credits = [
     p.client ? `<p class="jz-covers"><b>Client</b> — ${esc(p.client)}</p>` : '',
     p.curriculum ? `<p class="jz-covers"><b>Curriculum</b> — ${esc(p.curriculum)}</p>` : '',
     people.length ? `<p class="jz-covers"><b>Project team</b> — ${people.map(m => `<a href="../${m.slug}">${esc(m.name)}</a>`).join(', ')}, ${esc(site.name)}</p>` : `<p class="jz-covers"><b>Architects</b> — ${esc(site.name)}, Bangalore</p>`,
-    isSchool(p) ? `<p class="jz-covers"><a href="../${SCHOOLS_PATH}">More of our school architecture →</a></p>` : ''
+    schoolClusterHtml
   ].join('');
   const main = `${jzChrome(clip(p.name, 30), no, 'projects', 1)}
   <div class="jz-scroll">
@@ -565,7 +703,7 @@ function buildProjectDetail(p, i) {
         <div><span class="k">Typology</span><span class="v">${esc(p.category)}</span></div>
         <div><span class="k">Status</span><span class="v">Built</span></div>
       </div>
-      <div class="jz-detail__hero">${projFill(p, { depth: 1, eager: true })}</div>
+      <div class="jz-detail__hero">${projFill(p, { depth: 1, eager: true, priority: true })}</div>
       ${p.stats && p.stats.length ? `<div class="jz-metacells" style="margin-top:22px">${p.stats.map(s => `<div><span class="k">${esc(s.label)}</span><span class="v">${esc(s.value)}</span></div>`).join('')}</div>` : ''}
       <section class="jz-sec jz-split${gallery.length ? '' : ' jz-split--solo'}" style="margin-top:34px">
         <div class="jz-split__text">
@@ -575,14 +713,14 @@ function buildProjectDetail(p, i) {
         </div>
         ${gallery.length ? `<div class="jz-split__plates${gallery.length <= 3 ? ' jz-split__plates--sticky' : ''}">
           <div class="jz-eyebrow">Gallery · ${String(gallery.length).padStart(2, '0')} plates</div>
-          ${gallery.map((src, n) => `<figure class="jz-plate-img"><img src="${rel(1, src)}" alt="${esc(p.name)} — view ${n + 1}" loading="lazy" decoding="async"></figure>`).join('')}
+          ${gallery.map((src, n) => `<figure class="jz-plate-img"><img src="${rel(1, src)}${imgVer(src)}" alt="${esc(p.name)}, ${esc(p.location)} — ${esc(p.category.toLowerCase())} architecture photograph ${n + 1} by ${esc(site.name)}"${dimAttrs(src)} loading="lazy" decoding="async"></figure>`).join('')}
         </div>` : ''}
       </section>
       ${drawings.length ? `<section class="jz-sec jz-drawings">
         <div class="jz-eyebrow">Drawings · ${String(drawings.length).padStart(2, '0')} sheets</div>
         ${drawings.map((src, n) => {
           const cap = (p.drawingCaptions || [])[n];
-          return `<figure class="jz-drawing"><img src="${rel(1, src)}" alt="${esc(p.name)} — ${esc(cap || 'drawing ' + (n + 1))}" loading="lazy" decoding="async">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
+          return `<figure class="jz-drawing"><img src="${rel(1, src)}${imgVer(src)}" alt="${esc(p.name)} — ${esc(cap || 'architectural drawing ' + (n + 1))}"${dimAttrs(src)} loading="lazy" decoding="async">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
         }).join('')}
       </section>` : ''}
       ${(() => {
@@ -600,7 +738,16 @@ function buildProjectDetail(p, i) {
       </div>
     </div>
   </div>`;
-  w(`projects/${p.slug}.html`, layout({ title: `${p.name}, ${p.location} — Architects: ${site.name}`, description: `${p.name}, ${p.location} (${yr(p)}) was designed by Kumar & Swamy Architects, Bangalore. ${p.brief}`, pathRel: `projects/${p.slug}`, depth: 1, bodyClass: 'jz', bare: true, main, extraLd: ld, ogType: 'article', image: `assets/img/projects/${p.slug}.jpg`, breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Projects', path: 'projects' }, { name: p.name, path: `projects/${p.slug}` }] }));
+  const city = p.location.split(',')[0].trim();
+  const titleWithCity = `${p.name}, ${city} — ${site.name}`;
+  const projTitle = titleWithCity.length <= 68 ? titleWithCity : `${p.name} — ${site.name}`;
+  const projDesc = clipDesc(`${p.name}, ${city} (${yr(p)}), designed by ${site.name}. ${p.brief}`, 156);
+  w(`projects/${p.slug}.html`, layout({
+    title: projTitle, description: projDesc,
+    pathRel: `projects/${p.slug}`, depth: 1, bodyClass: 'jz', bare: true, main, extraLd: ld, ogType: 'article',
+    image: heroRel, imageAlt: `${p.name} — ${p.category.toLowerCase()} architecture in ${p.location} by ${site.name}`,
+    breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Projects', path: 'projects' }, { name: p.name, path: `projects/${p.slug}` }]
+  }));
 }
 
 // ---------- ABOUT / STUDIO ----------
@@ -641,7 +788,7 @@ function buildAbout() {
 
       <section class="jz-sec">
         <div class="jz-band jz-band--top">
-          <div class="jz-portrait">${media('assets/img/founder.jpg', { ratio: '3/4', alt: 'C R Shivakumar, founder', fallback: 'tower' })}</div>
+          <div class="jz-portrait">${media('assets/img/founder.jpg', { ratio: '3/4', alt: 'C R Shivakumar, founder of Kumar & Swamy Architects', fallback: 'tower', eager: true, priority: true })}</div>
           <div class="jz-band__side">
             <div class="jz-eyebrow jz-eyebrow--sec">Our founder</div>
             <h2 class="jz-h2">${esc(founder.name)}</h2>
@@ -688,7 +835,10 @@ function buildAbout() {
           <div class="jz-band__side">
             <div class="jz-body-copy">${community.body.map(t => `<p>${esc(t)}</p>`).join('')}</div>
             <figure class="jz-artgrid">
-              ${Array.from({ length: community.photos }, (_, n) => `<img src="assets/img/community/samiksha/${n + 1}.jpg" alt="${esc(community.caption)}, ${n + 1}" loading="lazy" decoding="async">`).join('')}
+              ${Array.from({ length: community.photos }, (_, n) => {
+                const csrc = `assets/img/community/samiksha/${n + 1}.jpg`;
+                return `<img src="${csrc}${imgVer(csrc)}" alt="${esc(community.caption)}, ${n + 1}"${dimAttrs(csrc)} loading="lazy" decoding="async">`;
+              }).join('')}
               <figcaption>${esc(community.caption)}</figcaption>
             </figure>
           </div>
@@ -696,7 +846,18 @@ function buildAbout() {
       </section>
     </div>
   </div>`;
-  w('about.html', layout({ title: `About Us — Multidisciplinary Architects in Bangalore since 1969 | ${site.shortName}`, description: 'Meet Kumar & Swamy Architects — founder C R Shivakumar, the partners, and the multidisciplinary approach behind a Bangalore practice in its fifth decade, spanning institutions, infrastructure, healthcare, sport, homes, interiors and product design.', pathRel: 'about', bodyClass: 'jz', bare: true, main, image: 'assets/img/founder.jpg', breadcrumbs: [{ name: 'Home', path: '' }, { name: 'About Us', path: 'about' }] }));
+  const aboutLd = {
+    '@type': 'AboutPage', '@id': `${site.domain}/about`, url: `${site.domain}/about`,
+    name: `About ${site.name}`, isPartOf: { '@id': site.domain + '/#website' },
+    mainEntity: { '@id': PRO_ID }, inLanguage: 'en'
+  };
+  w('about.html', layout({
+    title: `About Us — Architects in Bangalore Since 1969 | Kumar & Swamy`,
+    description: 'Meet Kumar & Swamy Architects, Bangalore (est. 1969): founder C R Shivakumar, four partners and 57 years designing schools, campuses and civic buildings.',
+    pathRel: 'about', bodyClass: 'jz', bare: true, main, extraLd: aboutLd,
+    image: 'assets/img/founder.jpg', imageAlt: 'C R Shivakumar, founder of Kumar & Swamy Architects',
+    breadcrumbs: [{ name: 'Home', path: '' }, { name: 'About Us', path: 'about' }]
+  }));
 }
 
 // ---------- PARTNER PROFILES ----------
@@ -755,7 +916,7 @@ function buildPeople() {
 
       <section class="jz-sec">
         <div class="jz-band jz-band--top">
-          <div class="jz-portrait">${media(photo, { ratio: '3/4', alt: `${m.name}, ${m.role.toLowerCase()} at ${site.name}`, fallback: 'tower', eager: true })}</div>
+          <div class="jz-portrait">${media(photo, { ratio: '3/4', alt: `${m.name}, ${m.role.toLowerCase()} at ${site.name}`, fallback: 'tower', eager: true, priority: true })}</div>
           <div class="jz-band__side">
             ${m.bio.length ? `<div class="jz-eyebrow jz-eyebrow--sec">Profile</div>
             <h2 class="jz-h2">About <em>${esc(first)}.</em></h2>
@@ -802,12 +963,13 @@ ${written.length ? `
       ...(m.recognition.length ? { award: m.recognition } : {}),
       ...(links.length ? { sameAs: links.map(([, u]) => u) } : {}),
     };
-    const ld = { '@type': 'ProfilePage', '@id': personUrl(m), url: personUrl(m), name: `${m.name} — ${site.name}`, mainEntity: person, _cur: 'about' };
+    const ld = { '@type': 'ProfilePage', '@id': personUrl(m), url: personUrl(m), name: `${m.name} — ${site.name}`, mainEntity: person, inLanguage: 'en', _cur: 'about' };
     w(`${m.slug}.html`, layout({
       title: `${m.name} — ${m.role}, ${site.name}, Bangalore`,
-      description: summary,
+      description: clipDesc(summary, 156),
       pathRel: m.slug, bodyClass: 'jz', bare: true, main, extraLd: ld, ogType: 'profile',
       image: exists(photo) ? photo : undefined,
+      imageAlt: `${m.name}, ${m.role} at ${site.name}, Bangalore`,
       breadcrumbs: [{ name: 'Home', path: '' }, { name: 'About Us', path: 'about' }, { name: m.name, path: m.slug }]
     }));
   });
@@ -917,14 +1079,21 @@ ${faq.map(([k, v]) => `          <div class="jz-dl__row"><h3 class="jz-dl__k">${
   const ld = {
     '@type': 'CollectionPage', '@id': `${site.domain}/${SCHOOLS_PATH}`, url: `${site.domain}/${SCHOOLS_PATH}`,
     name: `School architects in Bangalore — ${site.name}`,
-    about: { '@id': PRO_ID }, isPartOf: { '@id': site.domain + '/#website' },
+    about: { '@id': PRO_ID }, isPartOf: { '@id': site.domain + '/#website' }, inLanguage: 'en',
     mainEntity: { '@type': 'ItemList', numberOfItems: schools.length, itemListElement: schools.map((p, n) => ({ '@type': 'ListItem', position: n + 1, url: `${site.domain}/projects/${encodeURI(p.slug)}`, name: p.name })) },
     _cur: 'services'
   };
+  const faqLd = {
+    '@type': 'FAQPage', '@id': `${site.domain}/${SCHOOLS_PATH}#faq`,
+    mainEntity: faq.map(([q, a]) => ({
+      '@type': 'Question', name: q,
+      acceptedAnswer: { '@type': 'Answer', text: stripTags(a) }
+    }))
+  };
   w(`${SCHOOLS_PATH}.html`, layout({
-    title: `School Architects in Bangalore — K-12 & Campus Design | ${site.name}`,
-    description: `School architects in Bangalore since the early 1990s: day and residential K–12 schools, campus masterplans, extensions and interiors for CBSE, IB and Montessori schools. ${record.length} schools and colleges across India.`,
-    pathRel: SCHOOLS_PATH, bodyClass: 'jz', bare: true, main, extraLd: ld,
+    title: `School Architects in Bangalore | ${site.name}`,
+    description: `School architects in Bangalore since 1991: day and residential K–12 campuses, CBSE, IB and Montessori schools, extensions and interiors (${record.length} schools).`,
+    pathRel: SCHOOLS_PATH, bodyClass: 'jz', bare: true, main, extraLd: [ld, faqLd],
     breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Services', path: 'services' }, { name: 'School architects in Bangalore', path: SCHOOLS_PATH }]
   }));
 }
@@ -1025,12 +1194,12 @@ ${relPosts.length ? `
   </div>`;
     const ld = {
       '@type': 'CollectionPage', '@id': `${site.domain}/${t.slug}`, url: `${site.domain}/${t.slug}`,
-      name: `${t.title} — ${site.name}`, about: { '@id': PRO_ID }, isPartOf: { '@id': site.domain + '/#website' },
+      name: `${t.title} — ${site.name}`, about: { '@id': PRO_ID }, isPartOf: { '@id': site.domain + '/#website' }, inLanguage: 'en',
       mainEntity: { '@type': 'ItemList', numberOfItems: rows.length, itemListElement: rows.map((r, n) => ({ '@type': 'ListItem', position: n + 1, name: r.name, ...(r.slug ? { url: `${site.domain}/projects/${encodeURI(r.slug)}` } : {}) })) },
       _cur: 'services'
     };
     w(`${t.slug}.html`, layout({
-      title: `${t.title} | ${site.name}`, description: t.description,
+      title: `${t.title} | Kumar & Swamy`, description: clipDesc(t.description, 158),
       pathRel: t.slug, bodyClass: 'jz', bare: true, main, extraLd: ld,
       breadcrumbs: [{ name: 'Home', path: '' }, { name: 'School architects in Bangalore', path: SCHOOLS_PATH }, { name: t.nav, path: t.slug }]
     }));
@@ -1074,13 +1243,13 @@ ${order.map(state => `
   </div>`;
   const ld = {
     '@type': 'CollectionPage', '@id': `${site.domain}/${PLACES_PATH}`, url: `${site.domain}/${PLACES_PATH}`,
-    name: `School architects in Karnataka & across India — ${site.name}`, about: { '@id': PRO_ID }, isPartOf: { '@id': site.domain + '/#website' },
+    name: `School architects in Karnataka & across India — ${site.name}`, about: { '@id': PRO_ID }, isPartOf: { '@id': site.domain + '/#website' }, inLanguage: 'en',
     spatialCoverage: states.map(name => ({ '@type': 'AdministrativeArea', name })),
     _cur: 'services'
   };
   w(`${PLACES_PATH}.html`, layout({
-    title: `School Architects in Karnataka & Across India | ${site.name}`,
-    description: `${schoolRows.length} schools and colleges designed by Kumar & Swamy Architects: ${ka.length} in Karnataka (${andList(kaTowns)}) and others in ${andList(states.filter(s => s !== 'Karnataka'))}.`,
+    title: `School Architects in Karnataka & Across India | Kumar & Swamy`,
+    description: `${schoolRows.length} schools and colleges across Karnataka, Tamil Nadu, Maharashtra, AP and Odisha by Kumar & Swamy Architects, Bangalore — with site and capacity facts.`,
     pathRel: PLACES_PATH, bodyClass: 'jz', bare: true, main, extraLd: ld,
     breadcrumbs: [{ name: 'Home', path: '' }, { name: 'School architects in Bangalore', path: SCHOOLS_PATH }, { name: 'Karnataka & across India', path: PLACES_PATH }]
   }));
@@ -1096,6 +1265,15 @@ function buildServices() {
           .map(slug => projBySlug[slug] ? `<a href="projects/${slug}">${esc(projBySlug[slug].name)}</a>` : '')
           .filter(Boolean).join(', ')}</p>`
       : '';
+    const extraLink = s.id === 'institutional-campus'
+      ? `<p class="jz-covers"><b>School guides</b> — ${[
+          `<a href="${SCHOOLS_PATH}">School architects in Bangalore</a>`,
+          ...schoolTypes.map(t => `<a href="${t.slug}">${esc(t.nav)}</a>`),
+          `<a href="${PLACES_PATH}">Karnataka &amp; India</a>`
+        ].join(' · ')}</p>`
+      : s.id === 'masterplanning'
+        ? `<p class="jz-covers"><a href="school-campus-master-planning">School &amp; campus master planning →</a></p>`
+        : '';
     return `
       <section class="jz-sec" id="${s.id}">
         <div class="jz-band">
@@ -1107,7 +1285,7 @@ function buildServices() {
             <div class="jz-body-copy"><p>${esc(s.body)}</p></div>
             <p class="jz-covers"><b>Covers</b> — ${s.covers.map(esc).join(' · ')}</p>
             ${projLine}
-            ${s.id === 'institutional-campus' ? `<p class="jz-covers"><a href="${SCHOOLS_PATH}">School architects in Bangalore — all our schools →</a></p>` : ''}
+            ${extraLink}
           </div>
         </div>
       </section>`;
@@ -1148,8 +1326,8 @@ ${sections}
   };
 
   w('services.html', layout({
-    title: `Architecture & Design Services in Bangalore | ${site.shortName}`,
-    description: 'Architecture and design services from Kumar & Swamy Architects, Bangalore — institutional & campus design, masterplanning, infrastructure, sports facilities, healthcare, residential, resorts, interiors and product design across India since 1969.',
+    title: `Architecture & Design Services in Bangalore | Kumar & Swamy`,
+    description: 'Architecture and design services in Bangalore: schools, campus masterplanning, infrastructure, sport, healthcare, residences, interiors and product design.',
     pathRel: 'services', bodyClass: 'jz', bare: true, main, extraLd: ld,
     breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Services', path: 'services' }]
   }));
@@ -1184,7 +1362,17 @@ function buildContact() {
       </section>
     </div>
   </div>`;
-  w('contact-kumar-swamy-architect.html', layout({ title: `Contact — School & Campus Architects in Bangalore | ${site.shortName}`, description: `Contact Kumar & Swamy Architects, school and institutional architects in Bangalore — ${site.address}. ${site.email}.`, pathRel: 'contact-kumar-swamy-architect', bodyClass: 'jz', bare: true, cta: 'contact', main, breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Contact', path: 'contact-kumar-swamy-architect' }] }));
+  const contactLd = {
+    '@type': 'ContactPage', '@id': `${site.domain}/contact-kumar-swamy-architect`, url: `${site.domain}/contact-kumar-swamy-architect`,
+    name: `Contact ${site.name}`, isPartOf: { '@id': site.domain + '/#website' },
+    mainEntity: { '@id': PRO_ID }, inLanguage: 'en'
+  };
+  w('contact-kumar-swamy-architect.html', layout({
+    title: `Contact Kumar & Swamy Architects — Cambridge Layout, Bangalore`,
+    description: `Contact Kumar & Swamy Architects in Cambridge Layout, Bengaluru (Mon–Fri, 10 am–7 pm). Call ${site.phones[0].label} or write to ${site.email}.`,
+    pathRel: 'contact-kumar-swamy-architect', bodyClass: 'jz', bare: true, cta: 'contact', main, extraLd: contactLd,
+    breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Contact', path: 'contact-kumar-swamy-architect' }]
+  }));
 }
 
 // ---------- APPLY ----------
@@ -1240,7 +1428,12 @@ function buildApply() {
       </section>
     </div>
   </div>`;
-  w('applytowork.html', layout({ title: `Careers — Architecture Jobs in Bangalore | ${site.shortName}`, description: 'Work with Kumar & Swamy Architects in Bangalore. Open roles: Junior Architect, Internship, Interiors Architect — apply to join our institutional architecture studio.', pathRel: 'applytowork', bodyClass: 'jz', bare: true, cta: 'apply', main, breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Apply', path: 'applytowork' }] }));
+  w('applytowork.html', layout({
+    title: `Careers — Architecture Jobs in Bangalore | Kumar & Swamy`,
+    description: 'Architecture jobs and internships in Bangalore at Kumar & Swamy Architects. Open roles: Junior Architect, Internship and Interiors Architect. Apply now.',
+    pathRel: 'applytowork', bodyClass: 'jz', bare: true, cta: 'apply', main,
+    breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Apply', path: 'applytowork' }]
+  }));
 }
 
 // ---------- BLOG INDEX + ARTICLES (the "drawing sheet" Journal zine) ----------
@@ -1250,18 +1443,18 @@ function buildApply() {
 const dwg = (i) => 'A-' + String(i + 1).padStart(2, '0');
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 // A hero image that fills its frame (bare <img>), falling back to the SVG sketch.
-function heroFill(p, { depth = 0, eager = false } = {}) {
+function heroFill(p, { depth = 0, eager = false, priority = false } = {}) {
   const src = `assets/img/blog/${p.slug}.jpg`;
   // heroPos (data.mjs): object-position focal point for cropped thumbnails, e.g. to keep a face in frame.
   const pos = p.heroPos ? ` style="object-position:${p.heroPos}"` : '';
-  if (exists(src)) return `<img src="${rel(depth, src)}${imgVer(src)}" alt="${esc(p.title)}"${eager ? '' : ' loading="lazy"'} decoding="async"${pos}>`;
+  if (exists(src)) return `<img src="${rel(depth, src)}${imgVer(src)}" alt="${esc(p.title)}"${dimAttrs(src)}${eager ? '' : ' loading="lazy"'}${priority ? ' fetchpriority="high"' : ''} decoding="async"${pos}>`;
   return sketch(p.sketch, { ratio: '4/3' });
 }
 // A project photo that fills its frame (bare <img>), falling back to the sketch.
-function projFill(p, { depth = 0, eager = false } = {}) {
+function projFill(p, { depth = 0, eager = false, priority = false } = {}) {
   const src = `assets/img/projects/${p.slug}.jpg`;
   const alt = `${p.name} — ${p.category.toLowerCase()} architecture in ${p.location} by Kumar & Swamy Architects`;
-  if (exists(src)) return `<img src="${rel(depth, src)}${imgVer(src)}" alt="${esc(alt)}"${eager ? '' : ' loading="lazy"'} decoding="async">`;
+  if (exists(src)) return `<img src="${rel(depth, src)}${imgVer(src)}" alt="${esc(alt)}"${dimAttrs(src)}${eager ? '' : ' loading="lazy"'}${priority ? ' fetchpriority="high"' : ''} decoding="async">`;
   return sketch(p.sketch, { ratio: '4/3' });
 }
 // Comments + reactions on a post, via giscus (GitHub Discussions). Renders the
@@ -1366,8 +1559,13 @@ const CTAS = {
 };
 function jzFoot(depth, cta) {
   const c = CTAS[cta] || CTAS.default;
-  const links = [...nav, { label: 'School architecture', href: SCHOOLS_PATH }, { label: 'Privacy', href: 'privacy' }]
-    .map(it => `<a href="${rel(depth, it.href)}">${esc(it.label)}</a>`).join('');
+  const links = [
+    ...nav,
+    { label: 'School architects', href: SCHOOLS_PATH },
+    ...schoolTypes.map(t => ({ label: t.nav, href: t.slug })),
+    { label: 'Karnataka & India', href: PLACES_PATH },
+    { label: 'Privacy', href: 'privacy' }
+  ].map(it => `<a href="${rel(depth, it.href)}">${esc(it.label)}</a>`).join('');
   return `
       <section class="jz-cta">
         <div>
@@ -1383,7 +1581,7 @@ function jzFoot(depth, cta) {
         <div>${esc(site.address).replace(', Bengaluru', '<br>Bengaluru')}<br><a href="${site.google}" target="_blank" rel="noopener">Find us on Google ↗</a></div>
         <div><a href="mailto:${site.email}">${esc(site.email)}</a><br>${site.phones.map(p => `<a href="${p.href}">${esc(p.label)}</a>`).join('<br>')}</div>
         <nav class="jz-foot__map" aria-label="Site map">${links}</nav>
-        <div><a href="${site.social.instagram}" target="_blank" rel="noopener">Instagram ↗</a><br><a href="${site.social.facebook}" target="_blank" rel="noopener">Facebook ↗</a><br>© 1969–2026 ${esc(site.name)}</div>
+        <div><a href="${site.social.instagram}" target="_blank" rel="noopener">Instagram ↗</a><br><a href="${site.social.facebook}" target="_blank" rel="noopener">Facebook ↗</a><br><a href="${rel(depth, 'feed.xml')}">Journal RSS ↗</a><br>© 1969–2026 ${esc(site.name)}</div>
       </footer>`;
 }
 // Insert the foot at the end of the sheet's inner .jz-scroll region (before the
@@ -1421,7 +1619,7 @@ function buildBlog() {
       <div class="jz-feature__read"><span>Read the article</span><span class="ar">→</span></div>
     </div>
     <div class="jz-feature__fig">
-      <div class="jz-feature__img">${heroFill(lead, { eager: true })}</div>
+      <div class="jz-feature__img">${heroFill(lead, { eager: true, priority: true })}</div>
       ${noteHtml(lead, 'jz-feature__note')}
     </div>
   </a>`;
@@ -1443,7 +1641,7 @@ function buildBlog() {
       <div class="jz-mast">
         <div class="jz-mast__title">
           <div class="jz-eyebrow">Sheet 00 · General notes</div>
-          <h1>The<br>journal<span class="jz-ball" title="click me" aria-hidden="true"></span></h1>
+          <h1>The <br>journal<span class="jz-ball" title="click me" aria-hidden="true"></span></h1>
         </div>
         <div class="jz-mast__side">
           <p>Writing from the studio — on architecture, education, and the ideas that shape the places we build.</p>
@@ -1462,26 +1660,71 @@ function buildBlog() {
     </div>
   </div>
   <div class="jz-plot" aria-hidden="true"><div class="jz-plot__grid"></div><div class="jz-plot__bar"></div><div class="jz-plot__label">Plotting sheet A-01 …</div></div>`;
-  w('blog.html', layout({ title: `Journal — Notes on School & Institutional Architecture | ${site.shortName}`, description: 'Writing from Kumar & Swamy Architects on India’s building code, designing modern educational spaces, and inclusive institutional architecture.', pathRel: 'blog', bodyClass: 'jz', bare: true, main, breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Journal', path: 'blog' }] }));
+  const blogLd = {
+    '@type': 'Blog', '@id': `${site.domain}/blog`, url: `${site.domain}/blog`,
+    name: `${site.name} Journal`,
+    description: 'Essays by Kumar & Swamy Architects on school design, adaptive reuse, natural light, classroom colour, flexible learning spaces and India’s building code.',
+    publisher: { '@id': PRO_ID }, isPartOf: { '@id': site.domain + '/#website' }, inLanguage: 'en',
+    blogPost: posts.map(p => ({
+      '@type': 'BlogPosting', headline: p.title, url: `${site.domain}/post/${p.slug}`,
+      datePublished: isoDate(p.date), author: authorRef(p.author)
+    }))
+  };
+  w('blog.html', layout({
+    title: `Journal — School & Institutional Architecture | Kumar & Swamy`,
+    description: 'Essays by Kumar & Swamy Architects on school design, adaptive reuse, natural light, classroom colour, flexible learning spaces and India’s building code.',
+    pathRel: 'blog', bodyClass: 'jz', bare: true, main, extraLd: blogLd,
+    image: `assets/img/blog/${lead.slug}.jpg`, imageAlt: lead.title,
+    breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Journal', path: 'blog' }]
+  }));
 
   const n = posts.length;
   posts.forEach((p, i) => {
-    const body = md(fs.readFileSync(path.join(ROOT, 'content/blog', p.file), 'utf8'), { depth: 1 });
+    const rawMd = fs.readFileSync(path.join(ROOT, 'content/blog', p.file), 'utf8');
+    const body = md(rawMd, { depth: 1 });
+    const wordCount = rawMd.replace(/^---[\s\S]*?---\s*/, '').replace(/!\[.*?\]\([^)]*\)/g, '').replace(/[#*_>`-]/g, ' ').trim().split(/\s+/).filter(Boolean).length;
+    const pubIso = isoDate(p.date);
+    const imgRel = `assets/img/blog/${p.slug}.jpg`;
+    const imgD = imgDims(imgRel);
     const prev = posts[(i - 1 + n) % n];
     const next = posts[(i + 1) % n];
-    const ld = { '@type': 'BlogPosting', headline: p.title, author: authorRef(p.author), publisher: { '@id': PRO_ID }, description: p.excerpt, image: `${site.domain}/assets/img/blog/${p.slug}.jpg`, mainEntityOfPage: `${site.domain}/post/${p.slug}` };
+    const postUrl = `${site.domain}/post/${p.slug}`;
+    const ld = {
+      '@type': 'BlogPosting', '@id': `${postUrl}#article`, url: postUrl,
+      headline: p.title, author: authorRef(p.author), publisher: { '@id': PRO_ID },
+      datePublished: pubIso, dateModified: pubIso, wordCount,
+      ...(p.section ? { articleSection: p.section } : {}),
+      ...(p.tags && p.tags.length ? { keywords: p.tags.join(', ') } : {}),
+      inLanguage: 'en', isPartOf: { '@id': `${site.domain}/blog` },
+      description: p.excerpt,
+      image: imgD
+        ? { '@type': 'ImageObject', url: `${site.domain}/${imgRel}`, width: imgD.width, height: imgD.height }
+        : `${site.domain}/${imgRel}`,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': postUrl }
+    };
     ld._cur = 'blog';
+    const relatedPosts = posts
+      .filter(x => x.slug !== p.slug)
+      .map(x => {
+        const shared = (p.tags || []).filter(t => (x.tags || []).includes(t)).length;
+        const sameSec = p.section && x.section === p.section ? 1 : 0;
+        return { post: x, score: shared * 2 + sameSec };
+      })
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map(x => x.post);
     const main2 = `${jzChrome(clip(p.title, 30), dwg(i), 'blog', 1)}
   <div class="jz-scroll">
     <article class="jz-article">
       <div class="jz-article__top">
         <a class="jz-back" href="../blog">← Sheet index</a>
-        <span class="jz-article__byline">${authorAvatar(p.author, 1)}${authorHtml(p.author, 1)} · ${esc(p.date)} · ${esc(p.readTime)}</span>
+        <span class="jz-article__byline">${authorAvatar(p.author, 1)}${authorHtml(p.author, 1)} · <time datetime="${pubIso}">${esc(p.date)}</time> · ${esc(p.readTime)}</span>
         <span class="sp"></span>
         <span class="jz-article__no">Dwg ${dwg(i)} of ${n}</span>
       </div>
       <div class="jz-article__head"><h1>${esc(p.title)}</h1></div>
-      <div class="jz-article__hero${p.heroFull ? ' jz-article__hero--full' : ''}">${heroFill(p, { depth: 1, eager: true })}</div>
+      <div class="jz-article__hero${p.heroFull ? ' jz-article__hero--full' : ''}">${heroFill(p, { depth: 1, eager: true, priority: true })}</div>
       <div class="jz-article__body">${body}</div>
       ${(() => {
         const rel1 = (p.projects || []).map(sl => projects.find(x => x.slug === sl)).filter(Boolean);
@@ -1497,6 +1740,10 @@ function buildBlog() {
         </a>`).join('')}</div>
       </section>` : '';
       })()}
+      ${relatedPosts.length ? `<section class="jz-related">
+        <div class="jz-eyebrow">Related reading · ${String(relatedPosts.length).padStart(2, '0')}</div>
+        <div class="jz-related__list">${relatedPosts.map(x => `<a class="jz-related__item" href="${x.slug}"><span class="jz-related__k">${esc(x.date)}</span><span class="jz-related__t">${esc(x.title)}</span><span class="jz-related__p">${esc(x.excerpt)}</span><span class="ar">Read →</span></a>`).join('')}</div>
+      </section>` : ''}
       <div class="jz-flip">
         <a class="prev" href="${prev.slug}">← ${esc(clip(prev.title, 24))}</a>
         <a class="next" href="${next.slug}">${esc(clip(next.title, 24))} →</a>
@@ -1506,7 +1753,20 @@ function buildBlog() {
       ${commentsBlock(p)}
     </article>
   </div>`;
-    w(`post/${p.slug}.html`, layout({ title: `${p.title} | ${site.shortName} Journal`, description: p.excerpt, pathRel: `post/${p.slug}`, depth: 1, bodyClass: 'jz', bare: true, main: main2, extraLd: ld, ogType: 'article', image: `assets/img/blog/${p.slug}.jpg`, breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Journal', path: 'blog' }, { name: p.title, path: `post/${p.slug}` }] }));
+    const postTitle = p.title.length > 52 ? `${p.title} | K&S` : `${p.title} | Kumar & Swamy`;
+    const ogExtra = [
+      `<meta property="article:published_time" content="${pubIso}">`,
+      `<meta property="article:author" content="${esc(p.author)}">`,
+      ...(p.section ? [`<meta property="article:section" content="${esc(p.section)}">`] : []),
+      ...(p.tags || []).map(tag => `<meta property="article:tag" content="${esc(tag)}">`)
+    ].join('\n');
+    w(`post/${p.slug}.html`, layout({
+      title: postTitle, description: clipDesc(p.excerpt, 158),
+      pathRel: `post/${p.slug}`, depth: 1, bodyClass: 'jz', bare: true, main: main2,
+      extraLd: ld, ogType: 'article', ogExtra,
+      image: imgRel, imageAlt: p.title,
+      breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Journal', path: 'blog' }, { name: p.title, path: `post/${p.slug}` }]
+    }));
   });
 }
 
@@ -1562,6 +1822,7 @@ function agentSummary() {
       `- [Contact](${u('contact-kumar-swamy-architect')}): studio address, hours, phones, email and map`,
       `- [Work with us](${u('applytowork')}): open roles and the application form`,
       `- [Journal](${u('blog')}): essays by the partners on school design and architecture`,
+      `- [Journal RSS feed](${u('feed.xml')}): RSS 2.0 feed of all published journal essays`,
       `- [Privacy](${u('privacy')}): what the site collects and which third parties it uses`,
     ].join('\n'),
     services: services.map(s => `- [${s.name}](${u('services')}#${s.id}): ${s.blurb}`).join('\n'),
@@ -1634,15 +1895,15 @@ Open roles and the application form are at ${site.domain}/applytowork. Applicati
 
 - Full site map for agents: ${site.domain}/llms.txt
 - XML sitemap: ${site.domain}/sitemap.xml
+- Journal RSS feed: ${site.domain}/feed.xml
 `);
 }
 
-// ---------- SITEMAP + ROBOTS ----------
+// ---------- SITEMAP + RSS FEED + ROBOTS ----------
 function buildSeoFiles() {
   // Pages change when the generator's data or templates do; posts carry their own date.
   let siteMod = new Date().toISOString().slice(0, 10);
   try { siteMod = execFileSync('git', ['log', '-1', '--format=%cs', '--', 'tools/'], { cwd: ROOT, encoding: 'utf8' }).trim() || siteMod; } catch {}
-  const ymd = (s) => { const d = new Date(s); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const entries = [
     { u: '', p: '1.0', f: 'monthly' },
     { u: 'projects', p: '0.9', f: 'monthly' },
@@ -1650,20 +1911,53 @@ function buildSeoFiles() {
     { u: SCHOOLS_PATH, p: '0.9', f: 'monthly' },
     ...schoolTypes.map(t => ({ u: t.slug, p: '0.8', f: 'monthly' })),
     { u: PLACES_PATH, p: '0.8', f: 'monthly' },
-    { u: 'about', p: '0.7', f: 'yearly' },
-    ...team.map(m => ({ u: m.slug, p: '0.6', f: 'monthly', img: exists(`assets/img/team/${m.photo}.jpg`) ? `assets/img/team/${m.photo}.jpg` : null, cap: `${m.name}, ${m.role}, ${site.name}` })),
+    { u: 'about', p: '0.7', f: 'yearly', imgs: exists('assets/img/founder.jpg') ? [{ src: 'assets/img/founder.jpg', cap: 'C R Shivakumar, founder of Kumar & Swamy Architects' }] : [] },
+    ...team.map(m => ({ u: m.slug, p: '0.6', f: 'monthly', imgs: exists(`assets/img/team/${m.photo}.jpg`) ? [{ src: `assets/img/team/${m.photo}.jpg`, cap: `${m.name}, ${m.role}, ${site.name}` }] : [] })),
     { u: 'blog', p: '0.7', f: 'weekly' },
     { u: 'contact-kumar-swamy-architect', p: '0.6', f: 'yearly' },
     { u: 'applytowork', p: '0.5', f: 'monthly' },
     { u: 'privacy', p: '0.2', f: 'yearly' },
-    ...projects.map(p => ({ u: `projects/${p.slug}`, p: '0.8', f: 'yearly', img: `assets/img/projects/${p.slug}.jpg`, cap: `${p.name} — ${p.category} architecture, ${p.location}` })),
-    ...posts.map(p => ({ u: `post/${p.slug}`, mod: ymd(p.date), p: '0.6', f: 'yearly', img: `assets/img/blog/${p.slug}.jpg`, cap: p.title }))
+    ...projects.map(p => ({
+      u: `projects/${p.slug}`, p: '0.8', f: 'yearly',
+      imgs: [
+        ...(exists(`assets/img/projects/${p.slug}.jpg`) ? [{ src: `assets/img/projects/${p.slug}.jpg`, cap: `${p.name} — ${p.category} architecture, ${p.location}` }] : []),
+        ...galleryImages(p.slug).map((src, n) => ({ src, cap: `${p.name}, ${p.location} — ${p.category.toLowerCase()} architecture photograph ${n + 1}` })),
+        ...drawingImages(p.slug).map((src, n) => ({ src, cap: `${p.name} — ${(p.drawingCaptions || [])[n] || 'architectural drawing ' + (n + 1)}` }))
+      ]
+    })),
+    ...posts.map(p => ({
+      u: `post/${p.slug}`, mod: isoDate(p.date) || siteMod, p: '0.6', f: 'yearly',
+      imgs: exists(`assets/img/blog/${p.slug}.jpg`) ? [{ src: `assets/img/blog/${p.slug}.jpg`, cap: p.title }] : []
+    }))
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${entries.map(e => `  <url><loc>${site.domain}/${e.u}</loc><lastmod>${e.mod || siteMod}</lastmod><changefreq>${e.f}</changefreq><priority>${e.p}</priority>${e.img ? `<image:image><image:loc>${site.domain}/${e.img}</image:loc><image:caption>${esc(e.cap)}</image:caption></image:image>` : ''}</url>`).join('\n')}
+${entries.map(e => `  <url><loc>${xmlEsc(`${site.domain}/${e.u}`)}</loc><lastmod>${e.mod || siteMod}</lastmod><changefreq>${e.f}</changefreq><priority>${e.p}</priority>${(e.imgs || []).map(im => `<image:image><image:loc>${xmlEsc(`${site.domain}/${im.src}`)}</image:loc><image:caption>${xmlEsc(im.cap)}</image:caption></image:image>`).join('')}</url>`).join('\n')}
 </urlset>`;
   w('sitemap.xml', xml);
+
+  // RSS 2.0 feed for the Journal
+  const rfc822 = (s) => new Date(s + ' UTC').toUTCString();
+  const feed = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>${xmlEsc(site.name)} — Journal</title>
+  <link>${site.domain}/blog</link>
+  <atom:link href="${site.domain}/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>Essays by ${xmlEsc(site.name)} on school design, adaptive reuse, natural light, classroom colour, flexible learning spaces and architecture in India.</description>
+  <language>en-in</language>
+  <lastBuildDate>${rfc822(posts[0].date)}</lastBuildDate>
+${posts.map(p => `  <item>
+    <title>${xmlEsc(p.title)}</title>
+    <link>${xmlEsc(`${site.domain}/post/${p.slug}`)}</link>
+    <guid isPermaLink="true">${xmlEsc(`${site.domain}/post/${p.slug}`)}</guid>
+    <pubDate>${rfc822(p.date)}</pubDate>
+    <description>${xmlEsc(p.excerpt)}</description>${p.section ? `\n    <category>${xmlEsc(p.section)}</category>` : ''}
+  </item>`).join('\n')}
+</channel>
+</rss>
+`;
+  w('feed.xml', feed);
   w('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.domain}/sitemap.xml\n`);
   w('.nojekyll', '');
 
@@ -1739,4 +2033,4 @@ buildPrivacy();
 buildAgentFiles();
 buildRedirects();
 buildSeoFiles();
-console.log('Built: index, projects (+%d details), services, school page, about (+%d profiles), contact, apply, blog (+%d posts), %d redirect stubs, sitemap, robots', projects.length, team.length, posts.length, redirects.length);
+console.log('Built: index, projects (+%d details), services, school page, about (+%d profiles), contact, apply, blog (+%d posts), %d redirect stubs, sitemap, feed, robots', projects.length, team.length, posts.length, redirects.length);

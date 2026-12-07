@@ -7,10 +7,10 @@ Established 1969 in Bangalore, India. Architecture, masterplanning and interiors
 ## Pages
 
 - [School architects in Bangalore](https://kumarandswamyarchitects.com/school-architects-bangalore): the practice's school and campus work, every school by year, and how to start a project
-- [Residential & Boarding School Architects in India](https://kumarandswamyarchitects.com/residential-school-architects): Architects for residential and boarding schools: academic blocks, hostels, staff housing and sport on one campus. Boarding schools in Karnataka, Tamil Nadu, Andhra Pradesh and Maharashtra by Kumar & Swamy Architects, Bangalore.
-- [International & IB School Architects in Bangalore](https://kumarandswamyarchitects.com/international-school-architects): Architects for international and IB schools in Bangalore and across India, from Mallya Aditi International School (one of Bangalore’s first) to United World Academy and Vidya Cathedral School.
-- [School Campus Master Planning — Architects in Bangalore](https://kumarandswamyarchitects.com/school-campus-master-planning): School and education campus master planning by Kumar & Swamy Architects: campuses of 10 to 200 acres, planned in phases, with schools, colleges, hostels and sport.
-- [School Extension & Renovation Architects in Bangalore](https://kumarandswamyarchitects.com/school-extension-renovation-architects): Architects for school extensions, new academic blocks and renovation in Bangalore and beyond: new blocks, upgrades and campus-wide redesigns for schools that are already running.
+- [Residential & Boarding School Architects in India](https://kumarandswamyarchitects.com/residential-school-architects): Architects for residential and boarding schools in India: classrooms, hostels, staff housing and sport across Karnataka, Tamil Nadu, AP and Maharashtra.
+- [International & IB School Architects in Bangalore](https://kumarandswamyarchitects.com/international-school-architects): International and IB school architects in Bangalore and India — Mallya Aditi, Canadian International School, United World Academy and The Cathedral Vidya School.
+- [School Campus Master Planning — Architects in Bangalore](https://kumarandswamyarchitects.com/school-campus-master-planning): School and campus master planning by Kumar & Swamy Architects, Bangalore: phased 10 to 180 acre campuses with schools, colleges, hostels and sport.
+- [School Extension & Renovation Architects in Bangalore](https://kumarandswamyarchitects.com/school-extension-renovation-architects): School extension and renovation architects in Bangalore: new blocks, phased upgrades and revitalisation for Mallya Aditi, NPS and Good Shepherd Ooty.
 - [School architects in Karnataka & across India](https://kumarandswamyarchitects.com/school-architects-karnataka): every school and college the practice has designed, by state, with site area, built-up area and students
 - [Services](https://kumarandswamyarchitects.com/services): the eight sectors the practice designs for, with example projects
 - [Projects](https://kumarandswamyarchitects.com/projects): 16 featured projects with location, year, site and built-up area
@@ -18,6 +18,7 @@ Established 1969 in Bangalore, India. Architecture, masterplanning and interiors
 - [Contact](https://kumarandswamyarchitects.com/contact-kumar-swamy-architect): studio address, hours, phones, email and map
 - [Work with us](https://kumarandswamyarchitects.com/applytowork): open roles and the application form
 - [Journal](https://kumarandswamyarchitects.com/blog): essays by the partners on school design and architecture
+- [Journal RSS feed](https://kumarandswamyarchitects.com/feed.xml): RSS 2.0 feed of all published journal essays
 - [Privacy](https://kumarandswamyarchitects.com/privacy): what the site collects and which third parties it uses
 
 ## People
