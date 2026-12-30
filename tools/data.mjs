@@ -672,6 +672,11 @@ export const roles = [
 
 // Article bodies are read from content/blog/<file> at build time.
 export const posts = [
+  { slug: 'brick-kadappa-and-tile-prashanti-ayurvedic-village', file: 'brick-kadappa-and-tile-prashanti-ayurvedic-village.md',
+    section: 'Materials & Craft', tags: ['materials', 'kadappa', 'mud mortar', 'sustainability'],
+    title: 'Brick, Kadappa and Tile: Prashanti Ayurvedic Village',
+    author: 'C. S. Harsha', date: 'Dec 30, 2026', readTime: '3 min read', sketch: 'pitched',
+    excerpt: 'Prashanti Ayurvedic Village is being built now in Thirthahalli: brick laid in mud mortar, kadappa sills, lintels and first floor, sloped tiled roofs, and very little concrete.' },
   { slug: 'the-case-for-adaptive-reuse-in-india', file: 'the-case-for-adaptive-reuse-in-india.md',
     section: 'Sustainability & Reuse', tags: ['adaptive reuse', 'school renovation', 'sustainability', 'campus design'],
     title: 'The Case for Adaptive Reuse in India',
@@ -742,6 +747,7 @@ export const posts = [
 // Handwritten "margin notes" for the Journal drawing-sheet layout (build.mjs / buildBlog).
 // Keyed by post slug; a plate with no note simply renders without one.
 export const journalNotes = {
+  'brick-kadappa-and-tile-prashanti-ayurvedic-village': 'mud between\nthe bricks',
   'the-case-for-adaptive-reuse-in-india': 'reuse first,\ndemolish\nlast',
   'learning-architecture': 'can’t be\ntaught —\nonly learned',
   'london-is-a-collision': 'the truth is\nin the joints',
