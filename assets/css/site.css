@@ -758,3 +758,9 @@ a.jz-crew__tag:hover b { color: var(--jz-blue); }
   .jz-band--fit .jz-portrait .ks-sketch { position: absolute !important; inset: 0; aspect-ratio: auto !important; }
   .jz-band--fit .jz-portrait img { object-position: 40% 14%; }
 }
+@media (max-width: 960px) {
+  /* stacked: no text beside it to match, so a short wide crop instead of the tall portrait */
+  .jz-band--fit .jz-portrait { aspect-ratio: 3 / 2; }
+  .jz-band--fit .jz-portrait .ks-sketch { aspect-ratio: 3 / 2 !important; }
+  .jz-band--fit .jz-portrait img { object-position: 40% 14%; }
+}
