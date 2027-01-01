@@ -867,7 +867,8 @@ function buildAbout() {
       tag: `<${tag} class="jz-crew__tag"${href} style="${pos}"${m ? ' tabindex="-1" aria-hidden="true"' : ''}><b>${esc(name)}</b><span>${esc(role)}</span></${tag}>`
     };
   }).filter(Boolean);
-  const crew = crewBits.length ? `
+  const SHOW_CREW = false;   // line-up kept in code, off the page for now
+  const crew = SHOW_CREW && crewBits.length ? `
       <div class="jz-crew" aria-label="The founder and partners of ${esc(site.name)}">
         <div class="jz-crew__pan" data-plx-pan style="--w:${CREW_W}">
           <div class="jz-crew__line">${crewBits.map(b => b.fig).join('')}</div>
@@ -920,7 +921,7 @@ function buildAbout() {
 ${timeline}
 
       <section class="jz-sec">
-        <div class="jz-band jz-band--top">
+        <div class="jz-band jz-band--top jz-band--fit">
           <div class="jz-portrait">${media('assets/img/founder.jpg', { ratio: '3/4', alt: 'C R Shivakumar, founder of Kumar & Swamy Architects', fallback: 'tower', eager: true, priority: true })}</div>
           <div class="jz-band__side">
             <div class="jz-eyebrow jz-eyebrow--sec">Our founder</div>

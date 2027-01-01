@@ -750,3 +750,11 @@ a.jz-crew__tag:hover b { color: var(--jz-blue); }
   .jz-tl__arrow { width: 40px; height: 40px; font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .jz-tl__print, .jz-tl__arrow { transition: none; } }
+
+/* About: the founder photo is only as tall as the text beside it (side-by-side layout only) */
+@media (min-width: 961px) {
+  .jz-band--fit { align-items: stretch; }
+  .jz-band--fit .jz-portrait { position: relative; aspect-ratio: auto; height: 100%; min-height: 260px; }
+  .jz-band--fit .jz-portrait .ks-sketch { position: absolute !important; inset: 0; aspect-ratio: auto !important; }
+  .jz-band--fit .jz-portrait img { object-position: 40% 14%; }
+}
