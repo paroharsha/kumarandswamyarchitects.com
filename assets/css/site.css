@@ -764,3 +764,15 @@ a.jz-crew__tag:hover b { color: var(--jz-blue); }
   .jz-band--fit .jz-portrait .ks-sketch { aspect-ratio: 3 / 2 !important; }
   .jz-band--fit .jz-portrait img { object-position: 40% 14%; }
 }
+
+/* ---- Arrow gallery: one row of photos, stepped a row at a time ([data-gal] in site.js) ---- */
+.jz-artrow { margin: 22px 0 0; min-width: 0; width: 100%; align-self: stretch; contain: inline-size; }
+.jz-band__side:has(> .jz-artrow) { min-width: 0; }
+.jz-artrow__track { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.jz-artrow__track::-webkit-scrollbar { display: none; }
+.jz-artrow__track:focus-visible { outline: 2px solid var(--jz-blue); outline-offset: 3px; }
+.jz-artrow__track img { flex: 0 0 calc((100% - 20px) / 3); min-width: 0; width: auto; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; scroll-snap-align: start; border: 1px solid var(--jz-ink); background: #EFE8DB; }
+.jz-artrow figcaption { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; font-family: var(--jz-mono); font-size: 11px; letter-spacing: 0.04em; color: rgba(27, 26, 23, 0.7); }
+.jz-artrow__arrows { flex: 0 0 auto; }
+.jz-artrow__arrows .jz-tl__arrow { width: 36px; height: 36px; font-size: 16px; }
+@media (max-width: 560px) { .jz-artrow__track img { flex-basis: calc((100% - 10px) / 2); } }

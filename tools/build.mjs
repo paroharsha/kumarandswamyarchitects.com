@@ -969,12 +969,20 @@ ${crew}
           <div><div class="jz-eyebrow jz-eyebrow--sec">Community · ${esc(community.name)}</div><h2 class="jz-h2">Beyond <em>the studio.</em></h2></div>
           <div class="jz-band__side">
             <div class="jz-body-copy">${community.body.map(t => `<p>${esc(t)}</p>`).join('')}</div>
-            <figure class="jz-artgrid">
+            <figure class="jz-artrow" data-gal>
+              <div class="jz-artrow__track" tabindex="0" aria-label="${esc(community.caption)}">
               ${Array.from({ length: community.photos }, (_, n) => {
                 const csrc = `assets/img/community/samiksha/${n + 1}.jpg`;
                 return `<img src="${csrc}${imgVer(csrc)}" alt="${esc(community.caption)}, ${n + 1}"${dimAttrs(csrc)} loading="lazy" decoding="async">`;
               }).join('')}
-              <figcaption>${esc(community.caption)}</figcaption>
+              </div>
+              <figcaption>
+                <span>${esc(community.caption)}</span>
+                <span class="jz-tl__arrows jz-artrow__arrows" hidden>
+                  <button type="button" class="jz-tl__arrow" data-gal-prev aria-label="Previous photos">←</button>
+                  <button type="button" class="jz-tl__arrow" data-gal-next aria-label="More photos">→</button>
+                </span>
+              </figcaption>
             </figure>
           </div>
         </div>

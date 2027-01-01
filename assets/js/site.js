@@ -344,6 +344,30 @@
       });
       tlDraw();
     }
+
+    // Arrow galleries ([data-gal]): a row of photos that scrolls natively; the arrows
+    // step it one row-width at a time and grey out at either end.
+    Array.prototype.forEach.call(document.querySelectorAll('[data-gal]'), function (gal) {
+      var track = gal.querySelector('.jz-artrow__track');
+      var prev = gal.querySelector('[data-gal-prev]'), next = gal.querySelector('[data-gal-next]');
+      var arrows = gal.querySelector('.jz-artrow__arrows');
+      if (!track || !prev || !next) return;
+      var sync = function () {
+        var max = track.scrollWidth - track.clientWidth;
+        if (arrows) arrows.hidden = max <= 2;
+        prev.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft >= max - 2;
+      };
+      var step = function (dir) {
+        var gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+        track.scrollBy({ left: dir * (track.clientWidth + gap), behavior: reduce ? 'auto' : 'smooth' });
+      };
+      prev.addEventListener('click', function () { step(-1); });
+      next.addEventListener('click', function () { step(1); });
+      track.addEventListener('scroll', sync, { passive: true });
+      window.addEventListener('resize', sync);
+      sync();
+    });
   }
 
   // ---- "On the board\": rotate the featured project once per day ----
