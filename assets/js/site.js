@@ -291,9 +291,62 @@
       window.addEventListener('resize', plxQueue);
       plxQueue();
     }
+
+    // Family timeline (/about): a horizontal band of year slides. The track scrolls
+    // natively (swipe / trackpad / keyboard); the arrows and the year rail step it.
+    // While it moves, [data-tlx] elements (year numeral, prints) slide sideways at
+    // their own speed, so they separate in depth.
+    var tl = document.querySelector('[data-tl]');
+    if (tl) {
+      var tlTrack = tl.querySelector('.jz-tl__track');
+      var tlSlides = Array.prototype.slice.call(tl.querySelectorAll('.jz-tl__slide'));
+      var tlTicks = Array.prototype.slice.call(tl.querySelectorAll('[data-tl-go]'));
+      var tlPrev = tl.querySelector('[data-tl-prev]'), tlNext = tl.querySelector('[data-tl-next]');
+      var tlArrows = tl.querySelector('.jz-tl__arrows');
+      var tlLayers = reduce ? [] : Array.prototype.slice.call(tl.querySelectorAll('[data-tlx]'));
+      var tlNow = -1, tlTick = false;
+      if (tlArrows) tlArrows.hidden = false;
+      var tlGo = function (i) {
+        i = Math.max(0, Math.min(tlSlides.length - 1, i));
+        tlTrack.scrollTo({ left: tlSlides[i].offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+      };
+      var tlDraw = function () {
+        tlTick = false;
+        var w = tlTrack.clientWidth || 1, x = tlTrack.scrollLeft;
+        var now = Math.round(x / w);
+        if (now !== tlNow) {
+          tlNow = now;
+          tlTicks.forEach(function (t, n) {
+            t.classList.toggle('is-on', n === now);
+            if (n === now) t.setAttribute('aria-current', 'step'); else t.removeAttribute('aria-current');
+          });
+          if (tlPrev) tlPrev.disabled = now <= 0;
+          if (tlNext) tlNext.disabled = now >= tlSlides.length - 1;
+        }
+        for (var i = 0; i < tlLayers.length; i++) {
+          var el = tlLayers[i], slide = el._tlSlide || (el._tlSlide = el.closest('.jz-tl__slide'));
+          var off = slide.offsetLeft - x;
+          if (Math.abs(off) > w * 1.5) continue;
+          el.style.translate = (off * parseFloat(el.getAttribute('data-tlx'))).toFixed(1) + 'px 0';
+        }
+      };
+      var tlQueue = function () { if (!tlTick) { tlTick = true; requestAnimationFrame(tlDraw); } };
+      tlTrack.addEventListener('scroll', tlQueue, { passive: true });
+      window.addEventListener('resize', tlQueue);
+      if (tlPrev) tlPrev.addEventListener('click', function () { tlGo(tlNow - 1); });
+      if (tlNext) tlNext.addEventListener('click', function () { tlGo(tlNow + 1); });
+      tlTicks.forEach(function (t) {
+        t.addEventListener('click', function (e) { e.preventDefault(); tlGo(parseInt(t.getAttribute('data-tl-go'), 10)); });
+      });
+      tlTrack.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight') { e.preventDefault(); tlGo(tlNow + 1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); tlGo(tlNow - 1); }
+      });
+      tlDraw();
+    }
   }
 
-  // ---- "On the board": rotate the featured project once per day ----
+  // ---- "On the board\": rotate the featured project once per day ----
   // Static site, so the pick is made client-side, keyed to the UTC day count so
   // every visitor sees the same project on a given day. Falls back silently to the
   // server-rendered project if JS is off or the data is missing.

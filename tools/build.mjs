@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { community, site, nav, categories, projects, projectIndex, placeStates, schoolTypes, specialties, services, founder, team, approach, studio, roles, posts, journalNotes } from './data.mjs';
+import { community, journey, site, nav, categories, projects, projectIndex, placeStates, schoolTypes, specialties, services, founder, team, approach, studio, roles, posts, journalNotes } from './data.mjs';
 import { sketch } from './sketches.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -840,6 +840,73 @@ function buildAbout() {
           <div class="jz-row__name">${esc(s.name)}</div>
           <div class="jz-row__blurb">${esc(s.blurb)}</div>
         </div>`).join('');
+  // Cut-out line-up: the founder and partners cut from their portraits and stood along a
+  // ground line, like scale figures in a section. Each sinks behind the line at its own
+  // speed as the sheet scrolls (data-plx-top); on phones the row is wider than the sheet
+  // and pans sideways (data-plx-pan). c = centre across the row, h = height, both in
+  // "heads" (the cut-outs are sized so every head is 240px); CREW_W is the row's width.
+  const CREW_W = 12.3;
+  const CREW = [
+    { cut: 'suchitra-harsha', slug: 'suchitraharsha', c: 2.1, z: 2, v: 0.10 },
+    { cut: 'paromita-harsha', slug: 'paromitaharsha', c: 4.95, z: 4, v: 0.30 },
+    { cut: 'founder', c: 6.8, z: 1, v: 0.05 },
+    { cut: 'sanchali-harsha', slug: 'sanchaliharsha', c: 8.65, z: 4, v: 0.22 },
+    { cut: 'harsha-shivakumar', slug: 'harshashivakumar', c: 10.65, z: 3, v: 0.14 },
+  ];
+  const crewBits = CREW.map(f => {
+    const m = f.slug ? team.find(t => t.slug === f.slug) : null;
+    const src = `assets/img/team/cut/${f.cut}.webp`;
+    const d = imgDims(src);
+    if (!d) return null;
+    const name = m ? m.name : founder.name, role = m ? m.role : 'Founder';
+    const pos = `left:${(f.c / CREW_W * 100).toFixed(2)}%`;
+    const img = `<img src="${src}${imgVer(src)}" alt="${esc(name)}, ${esc(role.toLowerCase())} at ${esc(site.name)}" width="${d.width}" height="${d.height}" style="--h:${(d.height / 240).toFixed(3)}" decoding="async">`;
+    const tag = m ? 'a' : 'span', href = m ? ` href="${m.slug}"` : '';
+    return {
+      fig: `<${tag} class="jz-crew__fig"${href} style="${pos};z-index:${f.z}" data-plx-top="${f.v}">${img}</${tag}>`,
+      tag: `<${tag} class="jz-crew__tag"${href} style="${pos}"${m ? ' tabindex="-1" aria-hidden="true"' : ''}><b>${esc(name)}</b><span>${esc(role)}</span></${tag}>`
+    };
+  }).filter(Boolean);
+  const crew = crewBits.length ? `
+      <div class="jz-crew" aria-label="The founder and partners of ${esc(site.name)}">
+        <div class="jz-crew__pan" data-plx-pan style="--w:${CREW_W}">
+          <div class="jz-crew__line">${crewBits.map(b => b.fig).join('')}</div>
+          <div class="jz-crew__tags">${crewBits.map(b => b.tag).join('')}</div>
+        </div>
+      </div>` : '';
+  // Family timeline: one horizontal band, a slide per year, stepped with the arrows or the
+  // year rail (or swiped). site.js ([data-tl]) wires the controls and slides the year
+  // numeral and prints at their own sideways speeds (data-tlx) as the band moves.
+  const tlSlides = journey.entries.map((e, i) => {
+    const pics = e.photos.map(([f, tilt, depth, alt]) => {
+      const src = `assets/img/journey/${f}.jpg`;
+      const d = imgDims(src);
+      if (!d) return '';
+      return `<figure class="jz-tl__print" style="--tilt:${tilt}deg" data-tlx="${depth}"><img src="${src}${imgVer(src)}" alt="${esc(alt)}" width="${d.width}" height="${d.height}" loading="lazy" decoding="async"></figure>`;
+    }).join('');
+    return `
+          <li class="jz-tl__slide" id="jz-tl-${i + 1}" aria-label="${esc(e.year)}">
+            <div class="jz-tl__text">
+              <div class="jz-tl__year" data-tlx="0.22">${esc(e.year)}</div>
+              ${e.label ? `<div class="jz-eyebrow jz-eyebrow--sec">${esc(e.label)}</div>` : ''}
+              <div class="jz-body-copy">${e.body.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+            </div>
+            <div class="jz-tl__prints jz-tl__prints--${e.photos.length}">${pics}</div>
+          </li>`;
+  }).join('');
+  const timeline = `
+      <section class="jz-sec jz-tl" data-tl aria-labelledby="jz-tl-h">
+        <div class="jz-sec__head">
+          <div><div class="jz-eyebrow jz-eyebrow--sec">${esc(journey.sub)} · by <a href="${journey.bySlug}">${esc(journey.by)}</a></div><h2 class="jz-h2" id="jz-tl-h">The journey <em>of K&amp;S.</em></h2></div>
+          <div class="jz-tl__arrows" hidden>
+            <button type="button" class="jz-tl__arrow" data-tl-prev aria-label="Earlier">←</button>
+            <button type="button" class="jz-tl__arrow" data-tl-next aria-label="Later">→</button>
+          </div>
+        </div>
+        <ol class="jz-tl__rail" aria-label="Years">${journey.entries.map((e, i) => `<li><a class="jz-tl__tick" href="#jz-tl-${i + 1}" data-tl-go="${i}">${esc(e.year)}</a></li>`).join('')}</ol>
+        <ol class="jz-tl__track" tabindex="0" aria-label="${esc(journey.title)}, year by year">${tlSlides}
+        </ol>
+      </section>`;
   const main = `${jzChrome('About us', 'S-01', 'about', 0)}
   <div class="jz-scroll">
     <div class="jz-wrap jz-wrap--wide">
@@ -850,6 +917,7 @@ function buildAbout() {
         </div>
         <p class="jz-lede jz-phead__intro">A family-owned practice in its third generation — a legacy of over fifty-five years and more than sixty institutions built across India. <em>Listen first, draw second.</em></p>
       </header>
+${timeline}
 
       <section class="jz-sec">
         <div class="jz-band jz-band--top">
@@ -866,6 +934,7 @@ function buildAbout() {
         <div class="jz-sec__head">
           <div><div class="jz-eyebrow jz-eyebrow--sec">Partners &amp; family</div><h2 class="jz-h2">The <em>team.</em></h2></div>
         </div>
+${crew}
         <div class="jz-works">${teamCards}</div>
       </section>
 

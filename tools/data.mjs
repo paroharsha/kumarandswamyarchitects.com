@@ -655,6 +655,50 @@ export const studio = {
 
 // Community work shown on the Studio page. Only confirmed facts: no building
 // was designed; the firm spent time with children being treated for cancer.
+// "The journey of K&S (or the story of a family)", written by Paromita Harsha. Rendered
+// on /about as a horizontal timeline stepped through with arrows: one slide per year,
+// her words on one side and the family prints (assets/img/journey/<name>.jpg) on the other.
+// photos: [file, tilt in degrees, sideways parallax depth while sliding, alt].
+export const journey = {
+  title: 'The journey of K&S',
+  sub: 'Or the story of a family',
+  by: 'Paromita Harsha', bySlug: 'paromitaharsha',
+  entries: [
+    { year: '1938', label: 'Our founder',
+      body: ['C R Shivakumar, my grandfather, was born in 1938 to C R Rudrappa and Parvathamma in Bangalore. He spent his childhood getting up to all sorts of mischief with his five other siblings. He enjoyed sports and was a prolific cricketer.',
+        'My grandfather loved to make friends. He loved music and would host musicians and artists in his home. He taught me to read and how to love words and books. He spent all his life travelling, designing and finding humour in every situation. As a young man, he must have been a wonderfully laid-back friend and companion.'],
+      photos: [['f1', -3, 0.10, 'C R Shivakumar as a young man, studio portrait'], ['f4', 2.5, -0.08, 'C R Shivakumar at the crease in cricket whites'], ['f3', -1.5, 0.05, 'C R Shivakumar, early portrait']] },
+    { year: '1964',
+      body: ['He did his civil engineering from Central College and graduated in 1964. That is where the story of K&S really begins!',
+        'After graduating, my grandfather started working at Chandavarkar & Thacker. At C&T he helped set up several institutions and factories at Chandigarh, Bangalore and Hyderabad.'],
+      photos: [['f2', 2, -0.10, 'C R Shivakumar walking down a road, in sunglasses'], ['f5', -2.5, 0.08, 'C R Shivakumar sitting on a hillside']] },
+    { year: '1966',
+      body: ['In 1966 he married Uma Devi, who was an actress in Kannada theatre and film. In 1967 they had my father, C S Harsha. After Mr Chandavarkar passed away, my grandfather assumed a senior position at C&T.'],
+      photos: [['m1', -2, 0.09, 'Family studio photograph from the 1960s'], ['m2', 3, -0.07, 'Family photograph of a mother and child, late 1960s']] },
+    { year: '1969', label: 'Kumar & Swamy begins',
+      body: ['In 1969, two important events took place. My grandfather left C&T with Mr Kuppuswamy and started Kumar and Swamy Architects. Initially they did a lot of structural design but eventually started doing pure architecture.',
+        'The second pivotal event of 1969 was the birth of my mother to S K Ghosal and Juthika Ghosal. My maternal grandpa is a retired IAS officer and was posted in Bidar at the time.'],
+      photos: [['m4', 2.5, 0.11, 'Two children in a garden, family photograph']] },
+    { year: '1981',
+      body: ['In 1981 my grandad built the house I grew up in. It was a wonderful lively place full of music and fun, but it was also the office of K&S.'],
+      photos: [['m3', -2, -0.09, 'A low house by the road with a car parked outside, family photograph'], ['n1', 2.5, 0.10, 'C R Shivakumar sitting on a mat on the grass']] },
+    { year: '1990', label: 'Mallya Aditi',
+      body: ['My parents met while studying architecture in BMS College of Engineering. In 1990 they won the competition for Mallya Aditi, catapulting us to where we are today.'],
+      photos: [['r1', -2.5, 0.10, 'Family photograph from around 1990']] },
+    { year: '1993',
+      body: ['After winning Mallya Aditi, my parents took up K&S. They got married in 1993 and I was born in 1994. My little sister was born soon after. In the interim, they did many projects: the Kanteerava outdoor stadium, the hospitals for the Indian Railways, several other schools and colleges.'],
+      photos: [['r2', 2, -0.08, 'The family sitting in a garden, 1990s'], ['r5', -3, 0.09, 'Family photograph in a garden, 1990s']] },
+    { year: '2004',
+      body: ['In 2004 my mother left to work at Levi’s for a few years. For her work in the retail design field she won two awards. After this she came back to partner with my dad at K&S.'],
+      photos: [['r3', 2.5, 0.08, 'Two family members outside a hill-station house'], ['n2', -2, -0.10, 'Sanchali Harsha outside a brick school building'], ['r4', 3, 0.06, 'Two family members standing outside a hill-station house']] },
+    { year: 'Today',
+      body: ['My life has always been oriented to architecture. I remember my dad waking up my mom at two in the morning with a design idea. I always dreamt that someday, I would do the same.',
+        'My parents have done over 40 schools in their thirty years of practice, apart from other projects. As people who are so passionate about design, they have shown me how much of a difference a built environment can really make.',
+        'It is something to inherit a legacy like this. I hope to see this through to our 100-year anniversary!'],
+      photos: [['n3', -2.5, 0.10, 'Three of the family at a project site'], ['n4', 2, -0.08, 'A site visit with the building frame going up'], ['n6', -1.5, 0.07, 'Walking a freshly excavated site with the client team'], ['n5', 3, -0.11, 'Two of the partners walking through a finished school']] },
+  ],
+};
+
 export const community = {
   name: 'Samiksha Foundation',
   body: [
