@@ -897,7 +897,7 @@ function buildAbout() {
   const timeline = `
       <section class="jz-sec jz-tl" data-tl aria-labelledby="jz-tl-h">
         <div class="jz-sec__head">
-          <div><div class="jz-eyebrow jz-eyebrow--sec">${esc(journey.sub)} · by <a href="${journey.bySlug}">${esc(journey.by)}</a></div><h2 class="jz-h2" id="jz-tl-h">The journey <em>of K&amp;S.</em></h2></div>
+          <div><div class="jz-eyebrow jz-eyebrow--sec">${esc(journey.sub)}</div><h2 class="jz-h2" id="jz-tl-h">The journey <em>of K&amp;S.</em></h2></div>
           <div class="jz-tl__arrows" hidden>
             <button type="button" class="jz-tl__arrow" data-tl-prev aria-label="Earlier">←</button>
             <button type="button" class="jz-tl__arrow" data-tl-next aria-label="Later">→</button>
