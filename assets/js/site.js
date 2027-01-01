@@ -202,6 +202,95 @@
         });
       });
     }
+
+    // Parallax — two layers move at their own pace as the sheet scrolls: the
+    // blueprint grid drifts behind the content, and each photo slides a little
+    // inside its plate frame (the frame is a window onto a slightly larger image).
+    // Uses the `translate`/`scale` properties so CSS hover transforms still compose.
+    var gridEl = document.querySelector('.jz-grid');
+    if (scroller && !reduce && window.CSS && CSS.supports && CSS.supports('translate', '0 1px')) {
+      var plxImgs = Array.prototype.slice.call(document.querySelectorAll(
+        '.jz-photoplate img, .jz-plate-img img, .jz-feature__img img, ' +
+        '.jz-work__img:not(.jz-work__img--sq) img, .jz-article__hero:not(.jz-article__hero--full) img'
+      ));
+      var plxSeen = [], plxTick = false;
+      plxImgs.forEach(function (img) {
+        img.classList.add('jz-plx');
+        // travel each way as a share of frame height; CSS scales the image to cover it
+        // (1.12 everywhere, 1.26 for the big plates on the home page)
+        img._plx = document.body.classList.contains('jz-home') && img.closest('.jz-photoplate--wide') ? 0.13 : 0.06;
+      });
+      // Depth layers (home pin-up): each [data-plx] element moves at its own speed.
+      // It sits exactly where the CSS put it when it is level with the middle of the
+      // sheet; + speeds lag behind the scroll (far away), − speeds run ahead (close).
+      var plxLayers = Array.prototype.slice.call(scroller.querySelectorAll('[data-plx]'));
+      // Hero layers (home): [data-plx-top] elements start where the CSS put them and
+      // shift by scrollTop × speed: + holds an element back, − sends it up ahead.
+      var plxTops = Array.prototype.slice.call(scroller.querySelectorAll('[data-plx-top]'));
+      // Sideways pan (home section drawing): drawn wider than its frame, it slides
+      // from its left end to its right end over the time the hero takes to scroll away.
+      // [data-plx-fade="N"] fades out over the first N px of scroll, so the wordmark
+      // and intro are gone before they tangle with the see-through line drawing.
+      var plxFades = Array.prototype.slice.call(scroller.querySelectorAll('[data-plx-fade]'));
+      var plxPans = Array.prototype.slice.call(scroller.querySelectorAll('[data-plx-pan]'));
+      plxPans.forEach(function (el) { el.classList.add('is-pan'); });
+      function plxDraw() {
+        plxTick = false;
+        if (gridEl) gridEl.style.setProperty('--jz-plx-grid', (-(scroller.scrollTop * 0.25) % 120) + 'px');
+        var box = scroller.getBoundingClientRect(), mid = box.top + box.height / 2;
+        for (var i = 0; i < plxSeen.length; i++) {
+          var r = plxSeen[i].parentNode.getBoundingClientRect();
+          if (!r.height) continue;
+          var k = (r.top + r.height / 2 - mid) / ((box.height + r.height) / 2);
+          k = Math.max(-1, Math.min(1, k));
+          plxSeen[i].style.translate = '0 ' + (-k * plxSeen[i]._plx * r.height).toFixed(1) + 'px';
+        }
+        for (var f = 0; f < plxFades.length; f++) {
+          var span = parseFloat(plxFades[f].getAttribute('data-plx-fade'));
+          if (span) plxFades[f].style.opacity = Math.max(0, 1 - scroller.scrollTop / span).toFixed(2);
+        }
+        for (var q = 0; q < plxPans.length; q++) {
+          var pan = plxPans[q], frame = pan.parentNode, stg = pan.closest('.jz-rise') || frame;
+          var room = pan.offsetWidth - frame.clientWidth;
+          var done = Math.max(0, Math.min(1, scroller.scrollTop / (stg.offsetTop + stg.offsetHeight - box.height * 0.35)));
+          pan.style.translate = (-room * done).toFixed(1) + 'px 0';
+        }
+        var damp = box.width < 760 ? 0.6 : 1;      // gentler on phones, where the layers are closer together
+        for (var t = 0; t < plxTops.length; t++) {
+          var top = plxTops[t], host = top.offsetParent;
+          if (host && scroller.scrollTop > host.offsetTop + host.offsetHeight + 200) continue;
+          var shift = scroller.scrollTop * parseFloat(top.getAttribute('data-plx-top')) * damp;
+          // [data-plx-slack]: never held back further than the room left under it (the stage's bottom padding)
+          if (top.hasAttribute('data-plx-slack') && host) shift = Math.min(shift, parseFloat(getComputedStyle(host).paddingBottom) || 0);
+          top.style.translate = '0 ' + shift.toFixed(1) + 'px';
+        }
+        for (var j = 0; j < plxLayers.length; j++) {
+          var el = plxLayers[j], stage = el.offsetParent;
+          if (!stage) continue;
+          var sr = stage.getBoundingClientRect();
+          if (sr.bottom < box.top - 200 || sr.top > box.bottom + 200) continue;
+          var nat = sr.top + el.offsetTop + el.offsetHeight / 2;
+          el.style.translate = '0 ' + (-(nat - mid) * parseFloat(el.getAttribute('data-plx')) * damp).toFixed(1) + 'px';
+        }
+      }
+      function plxQueue() { if (!plxTick) { plxTick = true; requestAnimationFrame(plxDraw); } }
+      if ('IntersectionObserver' in window) {
+        var plxIO = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            var at = plxSeen.indexOf(en.target);
+            if (en.isIntersecting && at < 0) plxSeen.push(en.target);
+            else if (!en.isIntersecting && at >= 0) plxSeen.splice(at, 1);
+          });
+          plxQueue();
+        }, { root: scroller, rootMargin: '80px 0px' });
+        plxImgs.forEach(function (img) { plxIO.observe(img); });
+      } else {
+        plxSeen = plxImgs;
+      }
+      scroller.addEventListener('scroll', plxQueue, { passive: true });
+      window.addEventListener('resize', plxQueue);
+      plxQueue();
+    }
   }
 
   // ---- "On the board": rotate the featured project once per day ----

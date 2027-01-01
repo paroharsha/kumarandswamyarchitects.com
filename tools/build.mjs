@@ -432,22 +432,86 @@ function buildHome() {
         </a>`}
       </section>`;
   const specSet = specialties.map(s => `<span>${esc(s)}</span>`).join('');
+  // Rising-building hero: a building with its background cut away stands on the sheet and
+  // climbs over the wordmark as the page scrolls; site.js moves the [data-plx-top] layers.
+  // Two versions are kept: RISE = 'section' (the hand-drawn Mallya Aditi section, ink
+  // only, its paper made transparent — assets/img/home-section.webp) or 'photo' (Amaatra Academy with its
+  // sky cut away — assets/img/home-rise.webp). The section is wider than the sheet and
+  // pans sideways as it rises ([data-plx-pan]).
+  const RISE = 'section';
+  const riseP = projects.find(x => x.slug === (RISE === 'section' ? 'mallya-aditi-international-school' : 'amaatra-academy'));
+  const riseRef = String(projects.indexOf(riseP) + 1).padStart(3, '0');
+  const riseSrc = RISE === 'section' ? 'assets/img/home-section.webp' : 'assets/img/home-rise.webp';
+  const riseImg = RISE === 'section'
+    ? `<span class="jz-rise__pan" data-plx-pan><img src="${riseSrc}${imgVer(riseSrc)}" alt="Hand-drawn section through ${esc(riseP.name)}, ${esc(riseP.location)}: rooms on two levels around the court, under the space frame — by Kumar &amp; Swamy Architects" width="2000" height="649" fetchpriority="high" decoding="async"></span>`
+    : `<img src="${riseSrc}${imgVer(riseSrc)}" alt="${esc(riseP.name)}, ${esc(riseP.location)} — students on the basketball court in front of the circular block, by Kumar &amp; Swamy Architects" width="1240" height="828" fetchpriority="high" decoding="async">`;
+  const riseLabel = RISE === 'section'
+    ? `Section · ${esc(riseP.name)} · ${yr(riseP)}`
+    : `${esc(riseP.name)} · ${esc(riseP.location.split(',')[0])}, ${yr(riseP)}`;
+  const riseScene = `<div class="jz-rise__scene jz-rise__scene--${RISE}" data-plx-top="0.42" data-plx-slack>
+          <a class="jz-rise__bldg" href="projects/${riseP.slug}">
+            ${riseImg}
+            <span class="jz-rise__tag"><span>Ref. ${riseRef}</span><span>${riseLabel}</span><span>Open sheet →</span></span>
+          </a>
+          </div>`;
+  // Pin-up: gallery photos "pinned" to the sheet at different depths. Each pin carries
+  // data-plx (its scroll speed relative to the page: + lags behind, − runs ahead) and
+  // its desktop / mobile position as CSS variables; site.js does the moving.
+  const PINS = [
+    // slug, gallery file, ratio, speed, layer, tilt, desktop x/y/w, mobile x/y/w
+    ['mallya-aditi-international-school', '12.jpg', '16/10', 0.22, 1, 0,    [0, 3, 36],   [0, 1, 70]],
+    ['kanteerva-outdoor-stadium',         '2.jpg',  '3/2',  -0.16, 3, 1.4,  [60, 0, 40],  [34, 13, 66]],
+    ['anthem-biosciences-campus',         '2.jpg',  '3/4',   0.34, 1, 0,    [37, 26, 19], [0, 27, 46]],
+    ['canadian-international-school',     '5.jpg',  '4/3',  -0.3,  3, -1.6, [3, 47, 30],  [30, 41, 70]],
+    ['tejas-international-school',        '2.jpg',  '16/9',  0.12, 1, 0,    [54, 43, 46], [0, 56, 74]],
+    ['amaatra-academy',                   '6.jpg',  '4/3',  -0.22, 3, 1.2,  [30, 70, 31], [26, 70, 74]],
+    ['dempo-football-academy',            '3.jpg',  '2/3',   0.3,  1, 0,    [80, 70, 16], [0, 83, 40]]
+  ];
+  const pinUp = PINS.map(([slug, file, ratio, speed, layer, tilt, d, m]) => {
+    const p = projects.find(x => x.slug === slug);
+    const src = `assets/img/projects/${slug}/${file}`;
+    if (!p || !exists(src)) return '';
+    const ref = String(projects.indexOf(p) + 1).padStart(3, '0');
+    return `
+          <a class="jz-pin" href="projects/${p.slug}" data-plx="${speed}" style="--x:${d[0]}%;--y:${d[1]}%;--w:${d[2]}%;--mx:${m[0]}%;--my:${m[1]}%;--mw:${m[2]}%;--z:${layer};--tilt:${tilt}deg;--ar:${ratio}">
+            <img src="${src}${imgVer(src)}" alt="${esc(p.name)}, ${esc(p.location)} — by Kumar &amp; Swamy Architects" loading="lazy" decoding="async">
+            <span class="jz-pin__cap"><span>Ref. ${ref}</span><span>${esc(p.name)}</span><span>${yr(p)}</span></span>
+          </a>`;
+  }).join('');
+  const SHOW_PINUP = false;   // superseded on the page by the rising-building hero; flip to bring the collage back
+  const pinUpSection = !SHOW_PINUP ? '' : `
+      <section class="jz-sec jz-sec--pinup">
+        <div class="jz-sec__head">
+          <div>
+            <div class="jz-eyebrow jz-eyebrow--sec">Pin-up · Built work · Not to scale</div>
+            <h2 class="jz-h2">Off the <em>drawing board.</em></h2>
+          </div>
+          <a class="jz-morelink" href="projects">All projects →</a>
+        </div>
+        <div class="jz-pinup">
+          <div class="jz-pinup__word" data-plx="0.5" aria-hidden="true"><span>Since</span><span>1969</span></div>
+          <div class="jz-pinup__hand" data-plx="-0.45" aria-hidden="true">pinned up, not to scale ↘</div>${pinUp}
+        </div>
+      </section>`;
   const marqueeText = 'Kumar &amp; Swamy — Three generations · Fifty-seven years · Sixty-plus institutions —';
   const marquee = Array.from({ length: 4 }, () => `<span>${marqueeText}</span>`).join('');
 
   const main = `${jzChrome('General arrangement', 'GA-00', 'home', 0)}
   <div class="jz-scroll">
     <div class="jz-wrap jz-wrap--wide">
-      <section class="jz-hero">
-        <div class="jz-hero__head">
-          <div>
-            <div class="jz-eyebrow">Sheet 00 · General arrangement · Est. 1969</div>
-            <h1 class="jz-wordmark jz-wordmark--logo"><img src="assets/img/logo-full.png${imgVer('assets/img/logo-full.png')}" alt="Kumar &amp; Swamy Architects — School &amp; Institutional Architecture in Bangalore, Est. 1969"${dimAttrs('assets/img/logo-full.png')} fetchpriority="high" decoding="async"></h1>
+      <section class="jz-hero jz-hero--rise">
+        <div class="jz-rise">
+          <div class="jz-hero__head jz-rise__head" data-plx-top="0.74" data-plx-fade="${RISE === 'section' ? 580 : 0}">
+            <div>
+              <div class="jz-eyebrow">Sheet 00 · General arrangement · Est. 1969</div>
+              <h1 class="jz-wordmark jz-wordmark--logo"><img src="assets/img/logo-full.png${imgVer('assets/img/logo-full.png')}" alt="Kumar &amp; Swamy Architects — School &amp; Institutional Architecture in Bangalore, Est. 1969"${dimAttrs('assets/img/logo-full.png')} fetchpriority="high" decoding="async"></h1>
+            </div>
+            <div class="jz-hero__note">
+              <p class="jz-hero__lede">${esc(site.tagline)}</p>
+              <div class="jz-mast__hand">sixty years on file ↓</div>
+            </div>
           </div>
-          <div class="jz-hero__note">
-            <p class="jz-hero__lede">${esc(site.tagline)}</p>
-            <div class="jz-mast__hand">sixty years on file ↓</div>
-          </div>
+          ${riseScene}
         </div>
         <div class="jz-ticker"><div class="jz-ticker__row">${specSet}${specSet}</div></div>
         <div class="jz-metacells">
@@ -458,6 +522,7 @@ function buildHome() {
         </div>
       </section>
 
+${pinUpSection}
       <section class="jz-sec" id="jz-board">
         <div class="jz-sec__head">
           <div>
@@ -526,7 +591,7 @@ ${igSection}
   w('index.html', layout({
     title: `${site.name} — School & Campus Architects, Bangalore`,
     description: site.metaDescription || clipDesc(site.description),
-    pathRel: '', bodyClass: 'jz', bare: true, main,
+    pathRel: '', bodyClass: 'jz jz-home', bare: true, main,
     image: `assets/img/projects/${feat.slug}.jpg`,
     imageAlt: `${feat.name} — ${feat.category.toLowerCase()} architecture in ${feat.location} by ${site.name}`
   }));

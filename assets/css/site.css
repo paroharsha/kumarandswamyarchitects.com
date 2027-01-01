@@ -70,15 +70,79 @@ body.jz a:hover { color: var(--jz-ink); }
 body.jz main { display: block; }
 
 /* --- fixed drawing-sheet chrome --- */
-.jz-grid {
-  position: fixed; inset: 16px; z-index: 1; pointer-events: none;
+.jz-grid { position: fixed; inset: 16px; z-index: 1; pointer-events: none; overflow: hidden; opacity: 0.22; }
+/* the pattern sits on a layer one grid-period (120px) taller than the sheet, so the
+   parallax script can slide it by --jz-plx-grid (0 to -120px) and it tiles seamlessly */
+.jz-grid::before {
+  content: ""; position: absolute; inset: 0 0 -120px 0;
   background-image:
     linear-gradient(var(--jz-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--jz-grid) 1px, transparent 1px),
     linear-gradient(var(--jz-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--jz-grid) 1px, transparent 1px);
   background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
-  opacity: 0.22;
+  transform: translate3d(0, var(--jz-plx-grid, 0px), 0);
+}
+/* photos the parallax script slides inside their frames (class added by site.js) */
+img.jz-plx { scale: 1.12; will-change: translate; }
+/* home: the big plates get a deeper slide (site.js matches the 0.13 travel) */
+.jz-home .jz-photoplate--wide img.jz-plx { scale: 1.26; }
+
+/* --- home hero: a building rises over the wordmark ---
+   The photo has its sky cut away, so the sheet shows through around the building.
+   site.js holds the wordmark back (it scrolls slower) while the building scrolls at
+   full speed and climbs over it. */
+.jz-hero--rise { padding-top: 0; }
+/* the bottom padding is slack: site.js holds the drawing back by up to this much, so it
+   rises slower than the page scrolls and the rest of the page catches up with it */
+.jz-rise { position: relative; overflow: clip; padding-top: 8px; padding-bottom: min(46vh, 420px); border-bottom: 1.5px solid var(--jz-ink); }
+.jz-rise [data-plx-top] { will-change: translate; }
+.jz-rise__head { position: relative; z-index: 1; }
+.jz-rise .jz-wordmark--logo img { width: auto; max-width: min(100%, 480px); max-height: max(200px, calc(100dvh - 560px)); }
+.jz-rise__scene { position: relative; z-index: 2; margin-top: 72px; }
+.jz-rise__bldg { position: relative; z-index: 2; display: block; }
+.jz-rise__bldg img { display: block; width: 100%; height: auto; }
+/* section drawing: once site.js is driving it (.is-pan) it is drawn wider than the
+   sheet and slides sideways as the page scrolls, like walking along the section */
+.jz-rise__scene--section .jz-rise__bldg { overflow: clip; }
+.jz-rise__scene--section .jz-rise__pan { display: block; will-change: translate; }
+.jz-rise__pan.is-pan { width: 128%; }
+.jz-rise__tag { position: absolute; left: 0; bottom: 0; display: flex; gap: 14px; padding: 9px 14px; background: var(--jz-plate); border-top: 1.5px solid var(--jz-ink); border-right: 1.5px solid var(--jz-ink); font-family: var(--jz-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jz-ink); transition: background .2s; }
+.jz-rise__tag span:first-child, .jz-rise__tag span:last-child { color: var(--jz-blue); }
+.jz-rise__tag span:first-child, .jz-rise__tag span:last-child { white-space: nowrap; }
+.jz-rise__bldg:hover .jz-rise__tag { background: var(--jz-yellow); }
+.jz-rise__bldg:hover .jz-rise__tag span { color: var(--jz-ink); }
+@media (max-width: 760px) {
+  .jz-rise .jz-wordmark--logo img { max-height: max(150px, calc(100dvh - 600px)); }
+  .jz-rise__scene { margin-top: 44px; }
+  .jz-rise { padding-bottom: 240px; }
+  .jz-rise__pan.is-pan { width: 260%; }
+  .jz-rise__scene--section   .jz-rise__tag { gap: 10px; font-size: 9px; padding: 7px 10px; }
+  .jz-rise__tag span:last-child { display: none; }
+}
+
+/* --- home pin-up: photos pinned to the sheet at different depths ---
+   Each [data-plx] child is moved by site.js at its own speed, so the prints slide
+   past one another and over the big date as the sheet scrolls. Without JS (or with
+   reduced motion) it is simply a static collage. */
+.jz-sec--pinup { padding-bottom: 0; }
+.jz-pinup { position: relative; height: clamp(960px, 90vw, 1300px); overflow: clip; border-top: 1.5px solid var(--jz-ink); border-bottom: 1.5px solid var(--jz-ink); }
+.jz-pinup [data-plx] { will-change: translate; }
+.jz-pinup__word { position: absolute; left: 0; right: 0; top: 30%; z-index: 2; display: flex; flex-direction: column; align-items: center; pointer-events: none; font-family: var(--jz-disp); font-weight: 900; text-transform: uppercase; font-size: clamp(120px, 25vw, 380px); line-height: 0.8; letter-spacing: -0.03em; color: var(--jz-ink); }
+.jz-pinup__word span:last-child { color: var(--jz-yellow); -webkit-text-stroke: 2px var(--jz-ink); }
+.jz-pinup__hand { position: absolute; left: 39%; top: 14%; z-index: 4; pointer-events: none; font-family: var(--jz-body); font-style: italic; font-size: 15px; color: var(--jz-blue); rotate: -4deg; white-space: nowrap; }
+.jz-pin { position: absolute; left: var(--x); top: var(--y); width: var(--w); z-index: var(--z); rotate: var(--tilt); display: block; padding: 8px 8px 0; border: 1.5px solid var(--jz-ink); background: var(--jz-plate); box-shadow: 8px 8px 0 rgba(27, 26, 23, 0.16); transition: box-shadow .2s; }
+.jz-pin:hover { box-shadow: 12px 12px 0 var(--jz-yellow); z-index: 5; }
+.jz-pin img { display: block; width: 100%; aspect-ratio: var(--ar); object-fit: cover; border: 1px solid var(--jz-ink); background: #EFE8DB; }
+.jz-pin__cap { display: flex; gap: 10px; justify-content: space-between; padding: 8px 2px 9px; font-family: var(--jz-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jz-ink); }
+.jz-pin__cap span:first-child { color: var(--jz-blue); white-space: nowrap; }
+.jz-pin__cap span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) {
+  .jz-pinup { height: 1440px; }
+  .jz-pinup__word { top: 34%; font-size: 38vw; }
+  .jz-pinup__hand { left: 8%; top: 24.5%; font-size: 13px; }
+  .jz-pin { left: var(--mx); top: var(--my); width: var(--mw); padding: 6px 6px 0; box-shadow: 5px 5px 0 rgba(27, 26, 23, 0.16); }
+  .jz-pin__cap span:last-child { display: none; }
 }
 .jz-frame  { position: fixed; inset: 16px; z-index: 40; pointer-events: none; border: 3px solid var(--jz-ink); }
 .jz-frame2 { position: fixed; inset: 24px; z-index: 40; pointer-events: none; border: 1.5px solid rgba(27, 26, 23, 0.38); }
