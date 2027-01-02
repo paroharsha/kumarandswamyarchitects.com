@@ -21,7 +21,7 @@ node tools/build.mjs        # regenerates all HTML + sitemap.xml + robots.txt
 ```
 
 ### Source of truth
-- `tools/data.mjs` — all content/data: projects (16), services, team, founder, approach, studio, roles, blog post metadata, site config (contact, nav, social).
+- `tools/data.mjs` — all content/data: projects (17), services, team, founder, approach, studio, roles, blog post metadata, site config (contact, nav, social).
 - `content/blog/*.md` — full article bodies (frontmatter + Markdown), read at build time.
 - `tools/sketches.mjs` — hand-drawn architectural SVGs (axonometric/plan/elevation), used as image fallbacks.
 - `tools/build.mjs` — templates (layout, nav, footer), the page builders, SEO `<head>`, JSON-LD, sitemap/robots. A tiny inline Markdown converter (`md()`) handles article bodies.
@@ -32,7 +32,7 @@ node tools/build.mjs        # regenerates all HTML + sitemap.xml + robots.txt
 - `assets/js/site.js` — progressive enhancement only (nav scroll state, mobile menu, scroll-reveal via IntersectionObserver, projects filter). The site is fully readable without JS.
 
 ### Generated output (committed; don't edit by hand)
-`index.html`, `projects.html`, `projects/<slug>.html` (×16), `about.html` (Studio), partner profiles `<slug>.html` (×4, at the old Wix team URLs: `sanchaliharsha`, `paromitaharsha`, `harshashivakumar`, `suchitraharsha`), `school-architects-bangalore.html` (school landing page), `blog.html`, `post/<slug>.html` (×3), `contact-kumar-swamy-architect.html`, `applytowork.html`, `index-of-works.html`, redirect stubs, `privacy.html`, `404.html`, `sitemap.xml`, `robots.txt`, `llms.txt` + `agents.md` (Markdown summaries for AI agents, built from `data.mjs`), `.nojekyll`. (Served extensionless — see Conventions.)
+`index.html`, `projects.html`, `projects/<slug>.html` (×17), `about.html` (Studio), partner profiles `<slug>.html` (×4, at the old Wix team URLs: `sanchaliharsha`, `paromitaharsha`, `harshashivakumar`, `suchitraharsha`), `school-architects-bangalore.html` (school landing page), `blog.html`, `post/<slug>.html` (×3), `contact-kumar-swamy-architect.html`, `applytowork.html`, `index-of-works.html`, redirect stubs, `privacy.html`, `404.html`, `sitemap.xml`, `robots.txt`, `llms.txt` + `agents.md` (Markdown summaries for AI agents, built from `data.mjs`), `.nojekyll`. (Served extensionless — see Conventions.)
 
 ## Images
 

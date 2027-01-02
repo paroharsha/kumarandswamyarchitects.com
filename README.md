@@ -27,7 +27,7 @@ assets/
 ### Generated output (committed, served by Pages)
 ```
 index.html                  # Home — split hero, selected works, services, journal, about
-projects.html               # filterable grid of all 16 projects
+projects.html               # filterable grid of all 17 projects
 projects/<slug>.html        # one detail page per project (×16)
 about.html                  # Studio — founder, partners, design approach, studio culture
 blog.html  +  blog/<slug>.html   # journal index + 3 full articles

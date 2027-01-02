@@ -117,6 +117,8 @@ export const categories = ['All', 'Education', 'Campus', 'Sport', 'Revitalisatio
 //   team      partner slugs from `team` below, e.g. ['harshashivakumar', 'paromitaharsha'].
 //             Shown as "Project team" and credited as creators in the JSON-LD.
 //   client    who commissioned it, e.g. 'PES Group of Institutions'
+//   heroAlt   alt text for the main picture when the standard line doesn't fit (a render, say)
+//   heroPos   CSS object-position for the wide main picture on the project page
 //   curriculum e.g. 'CBSE', 'IB', 'Montessori to grade 6, CBSE to grade 12'
 //   sections  [{ h: 'The brief', body: `paragraphs…` }, …] — headed sections under
 //             the overview. See the writing guide in the PR for the headings to use.
@@ -405,6 +407,25 @@ The work was carried out over two years, with spaces across the campus redesigne
 
 Good Shepherd reflects a growing part of our practice: the revitalisation of existing campuses. Many of India's established schools have strong foundations but spaces that no longer meet the needs of today's students. With careful, child-centred design, these campuses can be renewed — preserving what makes them special while giving their students the environment they deserve.`,
     stats: [{ label: 'Site area', value: '180 acres' }, { label: 'Built-up area', value: '>1,50,000 sft' }, { label: 'Capacity', value: '850' }] },
+  { slug: 'vivitsa-world-school', name: 'Vivitsa World School', location: 'Sambalpur, Odisha', year: 2026, category: 'Education', sketch: 'courtyard', curriculum: 'CBSE',
+    heroAlt: 'Architectural render of Vivitsa World School in Sambalpur, Odisha: brick and glass front behind a large tree, by Kumar & Swamy Architects', heroPos: '50% 100%',
+    brief: "A child-centred CBSE school in Sambalpur, planned around courtyards, with brick, jaali and daylight shaping spaces for learning, play and nature.",
+    overview: `Vivitsa World School is a CBSE school in Sambalpur, in western Odisha, designed for 1,200 students. The school's philosophy is child-centred, and the architecture starts from the same place. The classrooms matter, but so do the courtyards, the corridors, the gardens and the play areas, because children are learning in all of them.
+
+The whole building is designed around courtyards. They bring daylight and air into the plan, and they introduce planting and softer landscape into the middle of the school. They also give children somewhere to meet and explore, so that learning carries on outside the classroom door. Each court has its own character. One is a lawn court with steps along its edge. Another has curved, stepped seating set among young trees.
+
+Around the lawn court, open corridors look onto the green on every floor. Panels of brick break up the white walls, and terracotta-coloured jaali bands run along the top of each opening, shading the corridors while letting air through. Brick also greets visitors at the entrance gate and on the front of the building. Inside, a double-height entrance atrium rises to a skylight, with a stone water wall at its centre.
+
+Alongside the classrooms, we planned a range of spaces for learning by doing. There are rooms indoors and places outdoors for art, pottery, dance and music. Laboratories and activity areas support mathematics and science, and a science park takes that exploration into the open air.
+
+Sport and play were planned for every age. The sporting facilities include a football field, volleyball courts, cricket nets and a half-Olympic-sized swimming pool, designed to support a full physical education programme. Younger children have play areas of their own, with climbing walls and balancing beams that help them build strength, balance and coordination.
+
+Nature is part of the school day too. The campus has gardening patches where children learn to grow their own food, along with sensory gardens and a nature exploration court.
+
+Sustainability was one of the main aims of the design. Rainwater is harvested, and a sewage treatment plant recycles water so that it can be used again for irrigation. Double walls and insulating cladding keep the heat out, a practical response to Odisha's climate. Every space is well lit and well ventilated, which reduces the energy the building needs and its carbon footprint.
+
+Vivitsa brings together ideas that run through our school work: courtyards at the centre, daylight and air in every room, and a campus where the spaces between lessons teach as much as the lessons do.`,
+    stats: [{ label: 'Site area', value: '9.1 acres' }, { label: 'Capacity', value: '1200' }] },
 ];
 
 // The complete chronological record — every project, drawn from the office archive.
@@ -442,6 +463,7 @@ export const projectIndex = [
   { name: 'NPS Jakkur',                              year: 2022, yearLabel: '2022',          location: 'Bangalore',           category: 'Education' },
   { name: 'NPS Banashankari — Extensions & New Block', year: 2022, yearLabel: '2022',         location: 'Bangalore',           category: 'Education' },
   { slug: 'good-shepherds-intl.-school-revitalisation', name: 'Good Shepherd International School — Interiors, Artwork & Signage', year: 2023, yearLabel: '2023', location: 'Ooty', category: 'Interiors' },
+  { slug: 'vivitsa-world-school', name: 'Vivitsa World School', year: 2026, yearLabel: '2026', location: 'Sambalpur', category: 'Education' },
   { name: 'Mother Theresa Public School',            year: 2020, yearLabel: '2020 – ongoing', location: 'Bangalore',          category: 'Education' }
 ];
 
@@ -454,7 +476,7 @@ export const placeStates = {
   'Mangalore': 'Karnataka', 'Bagalkote': 'Karnataka',
   'Salem': 'Tamil Nadu', 'Arani, Tamil Nadu': 'Tamil Nadu', 'Ooty': 'Tamil Nadu',
   'Chittoor': 'Andhra Pradesh', 'Lonavala': 'Maharashtra', 'Goa': 'Goa',
-  'Bhubaneswar': 'Odisha', 'Palakkad': 'Kerala'
+  'Bhubaneswar': 'Odisha', 'Sambalpur': 'Odisha', 'Palakkad': 'Kerala'
 };
 
 // Landing pages by type of school, worded the way school trustees search
@@ -765,7 +787,7 @@ export const posts = [
     title: 'The Impact of Colour on Learning: A Guide to Selecting Colours for School Interiors',
     author: 'Sanchali Harsha', date: 'Jan 28, 2025', readTime: '4 min read', sketch: 'courtyard',
     excerpt: 'Warm, cool and neutral palettes, colour-coding and wayfinding — a practical guide to using colour to support focus, identity and learning in schools.' },
-  { slug: 'vivitsa-world-school-the-architecture', file: 'vivitsa-world-school-the-architecture.md',
+  { slug: 'vivitsa-world-school-the-architecture', file: 'vivitsa-world-school-the-architecture.md', projects: ['vivitsa-world-school'],
     section: 'School Design', tags: ['school design', 'courtyards', 'learning environments', 'sustainability'],
     title: 'Vivitsa World School: The Architecture',
     author: 'Sanchali Harsha', date: 'Dec 6, 2024', readTime: '2 min read', sketch: 'courtyard',

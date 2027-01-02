@@ -108,7 +108,9 @@ function media(src, { ratio = '4/3', alt = '', label = '', depth = 0, eager = fa
   return sketch(fallback, { ratio, label });
 }
 const projPhoto = `assets/img/projects/`;
-const proj = (p, o = {}) => media(`${projPhoto}${p.slug}.jpg`, { alt: `${p.name} — ${p.category.toLowerCase()} architecture in ${p.location} by Kumar & Swamy Architects`, fallback: p.sketch, ...o });
+// heroAlt (data.mjs) replaces the standard alt text, e.g. when the main picture is a render.
+const projAlt = (p) => p.heroAlt || `${p.name} — ${p.category.toLowerCase()} architecture in ${p.location} by Kumar & Swamy Architects`;
+const proj = (p, o = {}) => media(`${projPhoto}${p.slug}.jpg`, { alt: projAlt(p), fallback: p.sketch, ...o });
 
 // Gallery photos for a project: any images dropped in assets/img/projects/<slug>/
 // are auto-detected at build time, sorted naturally (1.jpg, 2.jpg, 10.jpg…).
@@ -356,7 +358,7 @@ function buildHome() {
     slug: p.slug, name: p.name, location: p.location, year: p.year, category: p.category,
     ref: String(projects.indexOf(p) + 1).padStart(3, '0'),
     img: `assets/img/projects/${p.slug}.jpg${imgVer(`assets/img/projects/${p.slug}.jpg`)}`,
-    alt: `${p.name} — ${p.category.toLowerCase()} architecture in ${p.location} by Kumar & Swamy Architects`
+    alt: projAlt(p)
   }));
   // Server default = today's pick (UTC day count), so no-JS/first paint already
   // shows the current day's project and JS agrees on the same day (no flash).
@@ -593,7 +595,7 @@ ${igSection}
     description: site.metaDescription || clipDesc(site.description),
     pathRel: '', bodyClass: 'jz jz-home', bare: true, main,
     image: `assets/img/projects/${feat.slug}.jpg`,
-    imageAlt: `${feat.name} — ${feat.category.toLowerCase()} architecture in ${feat.location} by ${site.name}`
+    imageAlt: projAlt(feat)
   }));
 }
 
@@ -768,7 +770,7 @@ function buildProjectDetail(p, i) {
         <div><span class="k">Typology</span><span class="v">${esc(p.category)}</span></div>
         <div><span class="k">Status</span><span class="v">Built</span></div>
       </div>
-      <div class="jz-detail__hero">${projFill(p, { depth: 1, eager: true, priority: true })}</div>
+      <div class="jz-detail__hero">${projFill(p, { depth: 1, eager: true, priority: true, hero: true })}</div>
       ${p.stats && p.stats.length ? `<div class="jz-metacells" style="margin-top:22px">${p.stats.map(s => `<div><span class="k">${esc(s.label)}</span><span class="v">${esc(s.value)}</span></div>`).join('')}</div>` : ''}
       <section class="jz-sec jz-split${gallery.length ? '' : ' jz-split--solo'}" style="margin-top:34px">
         <div class="jz-split__text">
@@ -810,7 +812,7 @@ function buildProjectDetail(p, i) {
   w(`projects/${p.slug}.html`, layout({
     title: projTitle, description: projDesc,
     pathRel: `projects/${p.slug}`, depth: 1, bodyClass: 'jz', bare: true, main, extraLd: ld, ogType: 'article',
-    image: heroRel, imageAlt: `${p.name} — ${p.category.toLowerCase()} architecture in ${p.location} by ${site.name}`,
+    image: heroRel, imageAlt: projAlt(p),
     breadcrumbs: [{ name: 'Home', path: '' }, { name: 'Projects', path: 'projects' }, { name: p.name, path: `projects/${p.slug}` }]
   }));
 }
@@ -1594,10 +1596,11 @@ function heroFill(p, { depth = 0, eager = false, priority = false } = {}) {
   return sketch(p.sketch, { ratio: '4/3' });
 }
 // A project photo that fills its frame (bare <img>), falling back to the sketch.
-function projFill(p, { depth = 0, eager = false, priority = false } = {}) {
+function projFill(p, { depth = 0, eager = false, priority = false, hero = false } = {}) {
   const src = `assets/img/projects/${p.slug}.jpg`;
-  const alt = `${p.name} — ${p.category.toLowerCase()} architecture in ${p.location} by Kumar & Swamy Architects`;
-  if (exists(src)) return `<img src="${rel(depth, src)}${imgVer(src)}" alt="${esc(alt)}"${dimAttrs(src)}${eager ? '' : ' loading="lazy"'}${priority ? ' fetchpriority="high"' : ''} decoding="async">`;
+  // heroPos (data.mjs): focal point for the wide hero on the project's own page.
+  const pos = hero && p.heroPos ? ` style="object-position:${p.heroPos}"` : '';
+  if (exists(src)) return `<img src="${rel(depth, src)}${imgVer(src)}" alt="${esc(projAlt(p))}"${dimAttrs(src)}${eager ? '' : ' loading="lazy"'}${priority ? ' fetchpriority="high"' : ''} decoding="async"${pos}>`;
   return sketch(p.sketch, { ratio: '4/3' });
 }
 // Comments + reactions on a post, via giscus (GitHub Discussions). Renders the
@@ -2063,7 +2066,7 @@ function buildSeoFiles() {
     ...projects.map(p => ({
       u: `projects/${p.slug}`, p: '0.8', f: 'yearly',
       imgs: [
-        ...(exists(`assets/img/projects/${p.slug}.jpg`) ? [{ src: `assets/img/projects/${p.slug}.jpg`, cap: `${p.name} — ${p.category} architecture, ${p.location}` }] : []),
+        ...(exists(`assets/img/projects/${p.slug}.jpg`) ? [{ src: `assets/img/projects/${p.slug}.jpg`, cap: p.heroAlt || `${p.name} — ${p.category} architecture, ${p.location}` }] : []),
         ...galleryImages(p.slug).map((src, n) => ({ src, cap: `${p.name}, ${p.location} — ${p.category.toLowerCase()} architecture photograph ${n + 1}` })),
         ...drawingImages(p.slug).map((src, n) => ({ src, cap: `${p.name} — ${(p.drawingCaptions || [])[n] || 'architectural drawing ' + (n + 1)}` }))
       ]
